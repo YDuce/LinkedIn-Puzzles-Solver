@@ -2,8 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
-const { solve, isSolved } = require("../extension/solver.js");
-const { parseBoard } = require("../solve.js");
+const { solve, isSolved, parseBoard } = require("../load.js").zip;
 
 // Repeatable random numbers, so a failure can be run again.
 function randomFrom(seed) {
@@ -47,7 +46,7 @@ function makeBoard(size, numberCount, wallCount, random) {
 }
 
 test("solves the real LinkedIn board, Zip 654", () => {
-  const board = parseBoard(readFileSync(join(__dirname, "../boards/654.txt"), "utf8"));
+  const board = parseBoard(readFileSync(join(__dirname, "../boards/zip/654.txt"), "utf8"));
   assert.deepStrictEqual(board.walls, [[8, 14], [12, 13], [15, 16], [19, 20], [21, 27], [22, 23]]);
   assert.ok(isSolved(board, solve(board)));
 });

@@ -1,10 +1,18 @@
-// Shows ON or OFF on the toolbar button, and plays Zip once a day in a background tab.
-const ZIP = "https://www.linkedin.com/games/zip/";
+// Shows on the toolbar button whether any game is on, and plays games once a day in a background tab.
+importScripts(...chrome.runtime.getManifest().content_scripts[0].js);
 
 async function showState() {
-  const { on = true } = await chrome.storage.local.get("on");
+  const stored = await chrome.storage.local.get();
+  const on = Games.ready().some((game) => Games.isOn(game, stored));
   await chrome.action.setBadgeText({ text: on ? "ON" : "OFF" });
   await chrome.action.setBadgeBackgroundColor({ color: on ? "#1a7f37" : "#6e7781" });
+}
+
+// Before there were other games, Zip's settings had no game name in front.
+async function moveOldSettings() {
+  const old = await chrome.storage.local.get(["on", "finishAt", "daily"]);
+  await chrome.storage.local.set(Object.fromEntries(Object.entries(old).map(([key, value]) => [`zip.${key}`, value])));
+  await chrome.storage.local.remove([...Object.keys(old), "nextPlay", "lastGame"]);
 }
 
 // The next time the clock reads `time`, like "09:00".
@@ -16,63 +24,65 @@ function nextTime(time) {
   return next.getTime();
 }
 
-async function planNextGame() {
-  const { daily } = await chrome.storage.local.get("daily");
-  await chrome.alarms.clear("daily");
-  if (!daily?.on) return chrome.storage.local.remove("nextPlay");
+// Each game has its own alarm, named after it.
+async function planNextGame(id) {
+  const { [`${id}.daily`]: daily } = await chrome.storage.local.get(`${id}.daily`);
+  await chrome.alarms.clear(id);
+  if (!daily?.on) return chrome.storage.local.remove(`${id}.nextPlay`);
   const nextPlay = nextTime(daily.time);
-  await chrome.storage.local.set({ nextPlay });
-  await chrome.alarms.create("daily", { when: nextPlay });
+  await chrome.storage.local.set({ [`${id}.nextPlay`]: nextPlay });
+  await chrome.alarms.create(id, { when: nextPlay });
 }
 
-// Plays if the planned time has come. The time is saved, so a game that was missed while
+// Plays every game whose planned time has come. The time is saved, so a game that was missed while
 // Chrome was closed or the computer was asleep is played once when they are back.
 let checking = null;
-function playIfDue() {
+function playDueGames() {
   checking ??= (async () => {
-    const { nextPlay } = await chrome.storage.local.get("nextPlay");
-    if (nextPlay && Date.now() < nextPlay) return chrome.alarms.create("daily", { when: nextPlay });
-    if (!nextPlay) return;
-    await planNextGame();
-    await openGame();
+    const stored = await chrome.storage.local.get();
+    for (const { id } of Games.ready()) {
+      const isDue = stored[`${id}.nextPlay`] <= Date.now();
+      await planNextGame(id);
+      if (isDue) await openGame(id);
+    }
   })().finally(() => (checking = null));
   return checking;
 }
 
-async function openGame() {
-  let tabId;
+async function openGame(id) {
+  const url = `https://www.linkedin.com/games/${id}/`;
+  let tab;
   try {
-    tabId = (await chrome.tabs.create({ url: ZIP, active: false })).id;
+    tab = await chrome.tabs.create({ url, active: false });
   } catch {
     // Chrome is running without a window.
-    tabId = (await chrome.windows.create({ url: ZIP, focused: false })).tabs[0].id;
+    [tab] = (await chrome.windows.create({ url, focused: false })).tabs;
   }
-  await chrome.storage.session.set({ dailyTab: tabId });
-  await chrome.storage.local.set({ lastGame: { at: Date.now(), result: "Did not finish." } });
+  await chrome.storage.session.set({ [tab.id]: id });
+  await chrome.storage.local.set({ [`${id}.lastGame`]: { at: Date.now(), result: "Did not finish." } });
 }
 
-// page.js asks whether it is in the daily tab, and reports how the game went.
+// The page asks which daily game its tab was opened for, and reports how the game went.
 // The tab is closed only if the game finished, so a problem stays visible.
 chrome.runtime.onMessage.addListener((message, { tab }, reply) => {
   (async () => {
-    await checking; // the page can ask before the new tab has been noted down
-    const { dailyTab } = await chrome.storage.session.get("dailyTab");
-    const isDaily = tab?.id !== undefined && tab.id === dailyTab;
-    reply(isDaily);
-    if (!isDaily || !message.result) return;
-    await chrome.storage.session.remove("dailyTab");
-    await chrome.storage.local.set({ lastGame: { at: Date.now(), result: message.result } });
+    await checking; // the page can ask before its new tab has been noted down
+    const key = String(tab?.id);
+    const { [key]: id = null } = await chrome.storage.session.get(key);
+    reply(id);
+    if (!id || !message.result) return;
+    await chrome.storage.session.remove(key);
+    await chrome.storage.local.set({ [`${id}.lastGame`]: { at: Date.now(), result: message.result } });
     if (message.finished) await chrome.tabs.remove(tab.id);
   })();
   return true; // the reply comes later
 });
 
-chrome.alarms.onAlarm.addListener(playIfDue);
-chrome.runtime.onStartup.addListener(playIfDue);
-chrome.runtime.onInstalled.addListener(playIfDue);
-chrome.runtime.onStartup.addListener(showState);
-chrome.runtime.onInstalled.addListener(showState);
-chrome.storage.onChanged.addListener((changes) => {
-  if (changes.on) showState();
-  if (changes.daily) planNextGame();
+chrome.runtime.onInstalled.addListener(() => moveOldSettings().then(showState).then(playDueGames));
+chrome.runtime.onStartup.addListener(() => showState().then(playDueGames));
+chrome.alarms.onAlarm.addListener(playDueGames);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  showState();
+  for (const key of Object.keys(changes)) if (key.endsWith(".daily")) planNextGame(key.slice(0, -".daily".length));
 });
