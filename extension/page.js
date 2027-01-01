@@ -69,19 +69,28 @@
     cell.dispatchEvent(new MouseEvent("click", at));
   }
 
-  // The seconds shown on the game's own clock, or null if the clock is hidden.
+  // The seconds shown on the game's own clock, or null if it can't be found.
+  // Other times can be on the page, such as when a message was sent, so this only
+  // accepts a time that sits right next to the clock icon.
   function clockSeconds() {
-    const clock = [...document.querySelectorAll("span")].find((el) => /^\d+:\d\d$/.test(el.textContent.trim()));
+    const clock = [...document.querySelectorAll('svg[id^="clock"] + span')].find((el) =>
+      /^\d+:\d\d$/.test(el.textContent.trim()),
+    );
     if (!clock) return null;
     const [minutes, seconds] = clock.textContent.trim().split(":").map(Number);
     return minutes * 60 + seconds;
   }
 
   // LinkedIn counts whole seconds, so a faster finish is sent as a time of 0.
-  // This holds back the last move until the clock reads at least `seconds`. If the clock is
-  // hidden, it waits 1.5 seconds extra, because the clock can start after the board appears.
+  // This holds back the last move until our own timer and the game's clock both reach
+  // `seconds`. If the clock can't be found, our timer waits 1.5 seconds extra, because the
+  // game's clock can start after the board appears.
   function waitForClock(seconds, boardSeenAt) {
-    const reached = () => (clockSeconds() ?? (performance.now() - boardSeenAt) / 1000 - 1.5) >= seconds;
+    const reached = () => {
+      const ourTimer = (performance.now() - boardSeenAt) / 1000;
+      const clock = clockSeconds();
+      return clock === null ? ourTimer >= seconds + 1.5 : ourTimer >= seconds && clock >= seconds;
+    };
     return waitFor(reached, seconds * 1000 + 5000);
   }
 
@@ -120,7 +129,12 @@
     const { finishAt = 1 } = await chrome.storage.local.get("finishAt");
     const ok = await play(grid, path, board.cols, finishAt, started);
     const ms = (from, to) => `${Math.round(to - from)} ms`;
-    if (ok) console.log(`[Zip solver] Read and solved in ${ms(started, solvedAt)}, played in ${ms(solvedAt, performance.now())}. Clock: ${clockSeconds() ?? "hidden"}.`);
+    const { version } = chrome.runtime.getManifest();
+    if (ok)
+      console.log(
+        `[Zip solver ${version}] Read and solved in ${ms(started, solvedAt)}. Finished after ${ms(started, performance.now())}, ` +
+          `set to ${finishAt} s. Game clock: ${clockSeconds() ?? "not found"}.`,
+      );
     else console.warn("[Zip solver] The page stopped accepting moves.");
   }
 
