@@ -33,7 +33,9 @@
     const board = await game.readBoard(element);
     if (!board) {
       // LinkedIn stays on a game that was solved before this visit, so tell daily.js there is nothing to wait for.
-      if (game.id === dailyGame) document.dispatchEvent(new Event(hasPlayed ? "puzzle-solver-daily-solved" : "puzzle-solver-daily-done"));
+      // This can run before it is known whether this is a daily tab, so it is always sent.
+      if (!hasPlayed) document.dispatchEvent(new Event("puzzle-solver-already-solved"));
+      else if (game.id === dailyGame) document.dispatchEvent(new Event("puzzle-solver-daily-solved"));
       return;
     }
     const answer = Games.savedAnswer(game, board, stored) ?? (await game.solve(board));

@@ -30,12 +30,14 @@
   const savedGames = ({ id }) =>
     JSON.stringify(Object.entries(localStorage).filter(([key]) => key.match(/,(\d+),-?\d+\):isSavedToApi$/)?.[1] === String(NUMBERS[id])).sort());
 
+  // run.js can send these as soon as the page loads, so this listens before it asks anything.
+  let solvedAt = null;
+  let wasDone = false; // solved before this visit
+  document.addEventListener("puzzle-solver-daily-solved", () => (solvedAt = Date.now()));
+  document.addEventListener("puzzle-solver-already-solved", () => (wasDone = true));
+
   async function playDailyGame(game) {
     const savedBefore = savedGames(game);
-    let solvedAt = null;
-    document.addEventListener("puzzle-solver-daily-solved", () => (solvedAt = Date.now())); // from run.js
-    let wasDone = false;
-    document.addEventListener("puzzle-solver-daily-done", () => (wasDone = true)); // also from run.js
     let giveUpAt = Date.now() + 120_000;
     while (!atResults() && !wasDone && Date.now() < giveUpAt) {
       if (solvedAt) giveUpAt = Math.min(giveUpAt, solvedAt + 60_000); // LinkedIn tries a few times to save
