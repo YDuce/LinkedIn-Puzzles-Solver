@@ -1,7 +1,7 @@
 # LinkedIn Puzzles Solver
 
-A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Zip works today.
-Mini Sudoku, Patches, Sumbreak, Tango and Wend have a place in it but are not built yet.
+A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Zip and Wend work today.
+Mini Sudoku, Patches, Sumbreak and Tango have a place in it but are not built yet.
 
 ## Install
 
@@ -33,6 +33,10 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 Zip's search walks forward one cell at a time and steps back when an empty cell has no way in or out, when
 part of the board is cut off, or when the next number can't be reached. It stops at the first full path.
 
+Wend's search first drops every word the board has no letters for, then finds each way to trace the rest. It
+fills the cell with the fewest words through it first, and keeps the set with the most common words. If
+LinkedIn refuses a word, it keeps the accepted ones and looks for others. `games/wend/words.txt` is the word list.
+
 ## Solve a board without the browser
 
 ```
@@ -41,6 +45,10 @@ node solve.js zip boards/zip/654.txt
 
 In a Zip board each cell is 3 characters wide. `.` is an empty cell, `|` is a wall to the right, and `---` on
 the line below is a wall underneath. `boards/zip/654.txt` is a real LinkedIn board to copy from.
+
+In a Wend board each row is a line of letters with `.` for a grey cell, and the last line is the word lengths.
+`boards/wend/206.txt` is one to copy from. The boards other than 206 come from
+[AWA Games' archive](https://awa.games/linkedin-games/wend/).
 
 ## Test
 
