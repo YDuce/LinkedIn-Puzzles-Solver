@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LinkedIn Puzzles Solver",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Solves LinkedIn puzzles as soon as the board appears, or once a day at a time you pick.",
   "permissions": ["storage", "alarms"],
   "action": { "default_title": "LinkedIn Puzzles Solver", "default_popup": "popup.html" },
