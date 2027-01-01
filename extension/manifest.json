@@ -11,6 +11,8 @@
       "matches": ["https://www.linkedin.com/*"],
       "js": [
         "games.js",
+        "games/crossclimb/solver.js",
+        "games/crossclimb/page.js",
         "games/mini-sudoku/solver.js",
         "games/mini-sudoku/page.js",
         "games/patches/solver.js",
@@ -26,6 +28,13 @@
       ],
       "run_at": "document_start",
       "all_frames": true
+    },
+    {
+      "matches": ["https://www.linkedin.com/*"],
+      "js": ["games/crossclimb/page-data.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
     },
     {
       "matches": ["https://www.linkedin.com/*"],

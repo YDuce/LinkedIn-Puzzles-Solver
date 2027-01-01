@@ -1,6 +1,6 @@
 # LinkedIn Puzzles Solver
 
-A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Zip works today.
+A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Zip and Crossclimb work today.
 Mini Sudoku, Patches, Sumbreak, Tango and Wend have a place in it but are not built yet.
 
 ## Install
@@ -33,6 +33,9 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 Zip's search walks forward one cell at a time and steps back when an empty cell has no way in or out, when
 part of the board is cut off, or when the next number can't be reached. It stops at the first full path.
 
+LinkedIn sends Crossclimb's words to your browser together with the clues, so nothing is guessed or looked up
+on another site. The solver reads those words, types each one next to its clue and puts them in order.
+
 ## Solve a board without the browser
 
 ```
@@ -41,6 +44,8 @@ node solve.js zip boards/zip/654.txt
 
 In a Zip board each cell is 3 characters wide. `.` is an empty cell, `|` is a wall to the right, and `---` on
 the line below is a wall underneath. `boards/zip/654.txt` is a real LinkedIn board to copy from.
+
+A Crossclimb board is one word per line: the top word, the middle words in any order, then the bottom word.
 
 ## Test
 
