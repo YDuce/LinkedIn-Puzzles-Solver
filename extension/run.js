@@ -7,7 +7,16 @@
     const element = game.findBoard();
     if (!element || handled.has(element)) return;
     handled.add(element);
+    // The solver gives up within a few seconds if the page stops reacting. The 15 is in case it does not.
+    const release = blockInput(element, (Games.settingsOf(game, stored).finishAt ?? 0) + 15);
+    try {
+      await solveBoard(game, element);
+    } finally {
+      release();
+    }
+  }
 
+  async function solveBoard(game, element) {
     const started = performance.now();
     const label = `[${game.name} solver ${chrome.runtime.getManifest().version}]`;
     const board = await game.readBoard(element);

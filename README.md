@@ -9,6 +9,9 @@ Pinpoint, Queens, Sumbreak, Tango, Wend and Zip. It can also play them by itself
 2. Click **Load unpacked** and pick the `extension` folder.
 3. Open <https://www.linkedin.com/games/zip/>. The puzzle solves itself.
 
+While a game is being solved it ignores your mouse and keyboard, so a mouse left over the board can't get in the
+way. The rest of the page and your computer work as usual, and you get the game back as soon as it is done.
+
 ## Settings
 
 Click the toolbar button for the list of games. Each has an on/off switch, and they start on.
@@ -31,6 +34,7 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 - `extension/games/` has a folder per game: `solver.js` holds the rules and the search, and `page.js` reads
   the board and plays the answer. [How a game plugs in](extension/games/README.md) says what each must provide.
 - `extension/run.js` watches the page and runs the game whose board appears.
+- `extension/block-input.js` keeps your mouse and keyboard off the game while it is being solved.
 - `extension/page-tools.js` has the key presses, clicks and clock that games share.
 - `extension/popup.js` is the list of games and their settings.
 - `extension/background.js` and `extension/daily.js` play the daily game.
