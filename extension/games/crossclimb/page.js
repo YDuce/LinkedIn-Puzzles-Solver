@@ -114,7 +114,9 @@
     const [top, bottom] = ends();
     type(top, ladder[0]);
     type(bottom, ladder.at(-1), 0, -1);
-    await PageTools.waitForClock(finishAt, started); // the clock is often not on the page
+    // LinkedIn takes a second to unlock these rows, so 1 second costs nothing extra.
+    // Its clock is often not on the page, so then this counts from when the board appeared.
+    await PageTools.waitForClock(finishAt, started);
     type(bottom, ladder.at(-1), -1);
     return PageTools.waitFor(() => !grid.isConnected || ends().every((row) => /--correct\b/.test(row.className)), 2000);
   }
