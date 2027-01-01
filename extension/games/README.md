@@ -25,7 +25,7 @@ You choose what a board and an answer look like. Both must be plain JSON data, b
 - `parseBoard(text)`: turns a typed board into the same board that `readBoard` gives.
 - `formatAnswer(board, answer)`: the answer as text.
 - `linkedInNumber`: optional. LinkedIn's number for the game, from the `play:gameState:(member,6,654)` key in
-  the page's `localStorage` (6 is Zip). With it, a game stuck at 0 seconds is cleared. Leave it out unless you saw it.
+  the page's `localStorage` (6 is Zip). With it, a game that failed to save is cleared on the next visit. Leave it out unless you saw it.
 
 ## page.js: reading and playing
 
