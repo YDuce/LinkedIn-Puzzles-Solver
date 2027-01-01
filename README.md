@@ -39,8 +39,8 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 Zip's search walks forward one cell at a time and steps back when an empty cell has no way in or out, when
 part of the board is cut off, or when the next number can't be reached. It stops at the first full path.
 
-Queens' search keeps the open cells of each row, and places the next queen in the row with the fewest. It steps
-back when any row, column or color has no open cell left.
+Queens' search places one color's queen at a time, smallest color first, and steps back when a color has no
+cell left. It was the fastest of five methods timed on the same boards.
 
 Tango's search goes row by row. Each row takes one of the 14 legal fillings that fits its symbols and signs,
 and it steps back when a filling breaks a rule with the rows above. `node compare/tango.js` times it against
