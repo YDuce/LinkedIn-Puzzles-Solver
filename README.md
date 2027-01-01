@@ -10,6 +10,9 @@ A Chrome extension that solves LinkedIn's Zip puzzle as soon as the board appear
 
 The toolbar button turns the solver on and off. It starts on.
 
+LinkedIn counts whole seconds, and a time of 0 may not save. So the solver fills the board right away but
+holds the last move until the clock shows 1 second. Right-click the toolbar button to pick a longer time.
+
 **LinkedIn lets you play once a day, so turn it off on days you want to play yourself.**
 LinkedIn's rules also ban automation tools, so using this on your account is at your own risk.
 
@@ -19,7 +22,8 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 - `extension/solver.js` holds the rules and the search. It walks forward one cell at a time and steps back
   when an empty cell has no way in or out, when part of the board is cut off, or when the next number
   can't be reached. It stops at the first full path.
-- `extension/background.js` runs the on/off button.
+- `extension/clear-stuck-game.js` removes a game LinkedIn could not save because it finished in 0 seconds.
+- `extension/background.js` runs the on/off button and the finish time menu.
 
 ## Solve a board without the browser
 

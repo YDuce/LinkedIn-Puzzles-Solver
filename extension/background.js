@@ -11,4 +11,19 @@ chrome.action.onClicked.addListener(async () => {
   await showState();
 });
 chrome.runtime.onInstalled.addListener(showState);
+
+// Right-clicking the button picks the lowest time the game may finish with.
+chrome.runtime.onInstalled.addListener(async () => {
+  const { finishAt = 1 } = await chrome.storage.local.get("finishAt");
+  await chrome.contextMenus.removeAll();
+  for (const seconds of [1, 2, 3, 5, 10])
+    chrome.contextMenus.create({
+      id: String(seconds),
+      title: `Finish at ${seconds} second${seconds === 1 ? "" : "s"}`,
+      type: "radio",
+      checked: seconds === finishAt,
+      contexts: ["action"],
+    });
+});
+chrome.contextMenus.onClicked.addListener(({ menuItemId }) => chrome.storage.local.set({ finishAt: Number(menuItemId) }));
 chrome.runtime.onStartup.addListener(showState);
