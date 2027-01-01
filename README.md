@@ -34,7 +34,7 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 - `extension/page-tools.js` has the key presses, clicks and clock that games share.
 - `extension/popup.js` is the list of games and their settings.
 - `extension/background.js` and `extension/daily.js` play the daily game.
-- `extension/clear-stuck-game.js` removes a game LinkedIn could not save because it finished in 0 seconds.
+- `extension/clear-stuck-game.js` removes the board and time LinkedIn keeps in the browser for games that are on, so a game that failed to save can be played again.
 
 Zip's search walks forward one cell at a time and steps back when an empty cell has no way in or out, when
 part of the board is cut off, or when the next number can't be reached. It stops at the first full path.

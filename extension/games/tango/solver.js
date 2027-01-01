@@ -118,5 +118,5 @@
     ).join("\n");
   }
 
-  Games.add("tango", { name: "Tango", settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer });
+  Games.add("tango", { name: "Tango", linkedInNumber: 5, settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer });
 })();

@@ -179,5 +179,5 @@
     ).join("\n");
   }
 
-  Games.add("patches", { name: "Patches", settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer, listPatches });
+  Games.add("patches", { name: "Patches", linkedInNumber: 8, settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer, listPatches });
 })();
