@@ -45,6 +45,8 @@
   let dailyGame = null; // the game this tab was opened to play, if it is a daily tab
   const gamesOn = () => Games.ready().filter((game) => Games.isOn(game, stored) || game.id === dailyGame);
   const run = () => {
+    // After the extension is reloaded, a new copy takes over in this tab (see background.js) and this one is cut off.
+    if (!chrome.runtime?.id) return watcher.disconnect();
     for (const game of gamesOn().filter(isHere)) solveOnPage(game).catch((error) => console.error(`[${game.name} solver]`, error));
   };
 
@@ -54,6 +56,8 @@
     watcher.disconnect();
     if (!gamesOn().length) return;
     watcher.observe(document, { childList: true, subtree: true });
+    // The address can change after the board is already there, with no other change to the page.
+    navigation.addEventListener("currententrychange", run);
     run();
   }
 

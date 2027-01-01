@@ -78,7 +78,31 @@ chrome.runtime.onMessage.addListener((message, { tab }, reply) => {
   return true; // the reply comes later
 });
 
-chrome.runtime.onInstalled.addListener(() => moveOldSettings().then(showState).then(playDueGames));
+// Chrome only adds the solver to pages that load after it. Tabs that are already open when the extension is
+// installed, updated or reloaded keep an old copy that is cut off, or none, and nothing is solved in them.
+// This gives those tabs the new copy, without loading the page again.
+async function reachOpenTabs() {
+  const { content_scripts, host_permissions } = chrome.runtime.getManifest();
+  // Clearing leftover games only helps before LinkedIn reads them, and could disturb a game in progress.
+  const parts = content_scripts.filter(({ js }) => !js.includes("clear-stuck-game.js"));
+  const needsCopy = () => location.origin === "https://www.linkedin.com" && !globalThis.Games;
+  const reach = async (tab) => {
+    const frames = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: needsCopy });
+    const frameIds = frames.filter(({ result }) => result).map(({ frameId }) => frameId);
+    if (!frameIds.length) return;
+    for (const { js, world = "ISOLATED", all_frames } of parts) {
+      const ids = all_frames ? frameIds : frameIds.filter((id) => id === 0);
+      if (ids.length) await chrome.scripting.executeScript({ target: { tabId: tab.id, frameIds: ids }, files: js, world });
+    }
+  };
+  // A tab that can't be reached, for example because it is asleep, must not stop the others.
+  await Promise.allSettled((await chrome.tabs.query({ url: host_permissions })).map(reach));
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  reachOpenTabs();
+  moveOldSettings().then(showState).then(playDueGames);
+});
 chrome.runtime.onStartup.addListener(() => showState().then(playDueGames));
 chrome.alarms.onAlarm.addListener(playDueGames);
 chrome.storage.onChanged.addListener((changes, area) => {
