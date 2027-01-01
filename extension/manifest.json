@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "LinkedIn Puzzles Solver",
+  "version": "0.1.0",
+  "description": "Solves the LinkedIn Zip puzzle as soon as the board appears.",
+  "permissions": ["storage"],
+  "action": { "default_title": "Turn the Zip solver on or off" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.linkedin.com/*"],
+      "js": ["solver.js", "page.js"],
+      "all_frames": true
+    }
+  ]
+}
