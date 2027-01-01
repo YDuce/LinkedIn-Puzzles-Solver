@@ -53,8 +53,9 @@
     return minutes * 60 + seconds;
   }
 
-  // LinkedIn counts whole seconds and can't save a time of 0, so a game's last move waits for its
-  // clock. If the clock is ever missing, this gives up after 5 extra seconds and finishes.
+  // LinkedIn refuses to save a time that is too short, so a game's last move waits for its clock.
+  // If the clock is missing, this gives up after 5 extra seconds and finishes. LinkedIn pauses its
+  // clock when the window loses focus. Then this keeps waiting, as finishing would send a short time.
   // It reacts to the page changing, because Chrome slows down timers in a background tab.
   function waitForClock(seconds) {
     return new Promise((resolve) => {
@@ -68,7 +69,11 @@
       };
       const observer = new MutationObserver(check);
       observer.observe(document, { childList: true, subtree: true, characterData: true });
-      const giveUp = setTimeout(stop, (seconds + 5) * 1000);
+      const stopIfMissing = () => {
+        if (clockSeconds() === null) stop();
+        else giveUp = setTimeout(stopIfMissing, 1000);
+      };
+      let giveUp = setTimeout(stopIfMissing, (seconds + 5) * 1000);
       check();
     });
   }
