@@ -114,9 +114,7 @@
     const [top, bottom] = ends();
     type(top, ladder[0]);
     type(bottom, ladder.at(-1), 0, -1);
-    // The game's clock is often not on the page, so count from when the board appeared.
-    if (PageTools.clockSeconds() === null) await PageTools.waitFor(() => performance.now() - started >= finishAt * 1000, finishAt * 1000);
-    else await PageTools.waitForClock(finishAt);
+    await PageTools.waitForClock(finishAt, started); // the clock is often not on the page
     type(bottom, ladder.at(-1), -1);
     return PageTools.waitFor(() => !grid.isConnected || ends().every((row) => /--correct\b/.test(row.className)), 2000);
   }

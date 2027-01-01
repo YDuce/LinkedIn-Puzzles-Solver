@@ -7,7 +7,6 @@
   const PRINTED = "sudoku-cell-prefilled"; // the numbers the puzzle starts with
   const START = "#launch-footer-start-button";
   const BUTTONS = "button[data-number]"; // on the page once the game has started
-  const LATE_TICK = 250; // milliseconds
 
   const cellsOf = (grid) => [...grid.querySelectorAll("[data-cell-idx]")];
   // Pencilled notes are not an answer, so a cell with notes counts as empty.
@@ -39,21 +38,6 @@
     if (notes?.querySelector('[class*="text--active"]')) notes.click();
   }
 
-  // "Show clock" is off by default here, and then the clock is not on the page at all.
-  // So this falls back to the time since the start, plus a margin for a late tick.
-  // It checks on a timer because PageTools.waitFor never pauses, and that held LinkedIn's clock back:
-  // games that should have finished at 1 and 3 seconds were given 0 and 2.
-  async function waitForClock(seconds, startedAt) {
-    const shown = () => {
-      const clock = document.querySelector(".timer-text");
-      if (!clock) return (performance.now() - startedAt - LATE_TICK) / 1000;
-      const [minutes, rest] = clock.textContent.split(":").map(Number);
-      return minutes * 60 + rest;
-    };
-    const giveUpAt = performance.now() + (seconds + 5) * 1000;
-    while (shown() < seconds && performance.now() < giveUpAt) await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-
   async function play(grid, board, answer, { finishAt }) {
     document.querySelector(START)?.click();
     const startedAt = performance.now();
@@ -74,7 +58,7 @@
     const empty = [...answer.keys()].filter((cell) => !isRight(cell));
     const last = empty.pop();
     if (!(await fill(empty))) return false;
-    await waitForClock(finishAt, startedAt);
+    await PageTools.waitForClock(finishAt, startedAt); // the clock is only on the page with "Show clock" on
     return fill([last]);
   }
 
