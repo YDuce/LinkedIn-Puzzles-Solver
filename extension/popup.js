@@ -49,16 +49,31 @@ function choiceRow(game, { key, label, choices }, value) {
   return makeRow(label, select);
 }
 
-function dailyRow(game, stored) {
-  const { on, time } = stored[`${game.id}.daily`] ?? { on: false, time: "09:00" };
-  const clock = make("input", { type: "time", required: true, value: time, ariaLabel: "Daily time" });
-  const toggle = makeSwitch({ checked: on, ariaLabel: "Play daily" });
+const dailyOf = (game, stored) => stored[`${game.id}.daily`] ?? { on: false, time: "09:00" };
+function makeDailyRow(label, { on, time }, onChange) {
+  const clock = make("input", { type: "time", required: true, value: time, ariaLabel: `${label}, time` });
+  const toggle = makeSwitch({ checked: on, ariaLabel: label });
   let lastTime = time; // used if the time is emptied, so the switch always works
-  clock.onchange = toggle.onchange = () => {
+  const change = (switched) => {
     lastTime = clock.value ||= lastTime;
-    save(game, "daily", { on: toggle.checked, time: clock.value });
+    onChange({ on: toggle.checked, time: clock.value }, switched);
   };
-  return makeRow("Play daily at", clock, toggle);
+  clock.onchange = () => change(false);
+  toggle.onchange = () => change(true);
+  return makeRow(label, clock, toggle);
+}
+const dailyRow = (game, stored) => makeDailyRow("Play daily at", dailyOf(game, stored), (daily) => save(game, "daily", daily));
+
+// One time for all games. Turning it on adds every game that is on; a game is left out by turning off
+// its own daily switch. A new time keeps the left out games out.
+function allDailyRow(stored) {
+  const daily = Games.ready().map((game) => dailyOf(game, stored));
+  const shown = daily.find(({ on }) => on) ?? daily[0];
+  return makeDailyRow("Play all daily at", shown, async ({ on, time }, switched) => {
+    const now = await chrome.storage.local.get();
+    const isIn = (game) => on && (switched ? Games.isOn(game, now) : dailyOf(game, now).on);
+    await chrome.storage.local.set(Object.fromEntries(Games.ready().map((game) => [`${game.id}.daily`, { on: isIn(game), time }])));
+  });
 }
 
 function describe(when) {
@@ -86,6 +101,26 @@ function statusOf(game) {
   return status;
 }
 
+// Which games play daily, and any whose last daily game went wrong.
+function statusOfAll() {
+  const status = make("div", { className: "status", role: "status" });
+  showStatus = async () => {
+    const stored = await chrome.storage.local.get();
+    const names = (games) => games.map((game) => game.name).join(", ");
+    const daily = Games.ready().filter((game) => dailyOf(game, stored).on);
+    const leftOut = Games.ready().filter((game) => !daily.includes(game));
+    const failed = daily.filter((game) => !(stored[`${game.id}.lastGame`]?.result ?? "Solved.").startsWith("Solved"));
+    const lines = [];
+    const nextPlay = Math.min(...daily.map((game) => stored[`${game.id}.nextPlay`] ?? Infinity));
+    if (nextPlay < Infinity) lines.push(`Next game: ${describe(nextPlay)}`);
+    if (daily.length && leftOut.length) lines.push(`Left out: ${names(leftOut)}`);
+    if (failed.length) lines.push(`Did not finish last time: ${names(failed)}`);
+    status.textContent = lines.join("\n");
+  };
+  showStatus();
+  return status;
+}
+
 function solveAheadBox(game) {
   const input = make("textarea", { ariaLabel: "Board", spellcheck: false });
   const result = make("pre");
@@ -103,11 +138,12 @@ function solveAheadBox(game) {
 
 async function showGames() {
   const stored = await chrome.storage.local.get();
-  showStatus = () => {};
   document.body.replaceChildren(
     ...Games.ready().map((game) =>
       make("div", { className: "row" }, make("button", { className: "game", textContent: game.name, onclick: () => showSettings(game) }), onSwitch(game, stored)),
     ),
+    allDailyRow(stored),
+    statusOfAll(),
   );
 }
 

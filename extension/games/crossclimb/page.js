@@ -110,7 +110,8 @@
     }
 
     const ends = () => [rowsOf(grid)[0], rowsOf(grid).at(-1)];
-    if (!(await PageTools.waitFor(() => ends().every((row) => inputsOf(row).length), 3000))) return false;
+    // This takes about a second, but much longer in a background tab on a busy computer.
+    if (!(await PageTools.waitFor(() => ends().every((row) => inputsOf(row).length), 20_000))) return false;
     const [top, bottom] = ends();
     type(top, ladder[0]);
     type(bottom, ladder.at(-1), 0, -1);

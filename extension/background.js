@@ -1,4 +1,4 @@
-// Shows on the toolbar button whether any game is on, and plays games once a day in a background tab.
+// Shows on the toolbar button whether any game is on, and plays games once a day in background tabs.
 importScripts(...chrome.runtime.getManifest().content_scripts[0].js);
 
 async function showState() {
@@ -34,20 +34,28 @@ async function planNextGame(id) {
   await chrome.alarms.create(id, { when: nextPlay });
 }
 
-// Plays every game whose planned time has come. The time is saved, so a game that was missed while
-// Chrome was closed or the computer was asleep is played once when they are back.
-let checking = null;
-function playDueGames() {
-  checking ??= (async () => {
+// Games that change what is playing take turns, so two events at once can't open two games.
+let lastTurn = Promise.resolve();
+const inTurn = (work) => (lastTurn = lastTurn.then(work).catch(console.error));
+
+// Opens one game whose planned time has come, unless another daily game is still going. Games play one
+// after another, because a busy computer can add a second to their times. A game keeps its planned time
+// until it is opened, so one that was missed while Chrome was closed or the computer was asleep, or that
+// was still waiting its turn, is played when they are back.
+const playNextGame = () =>
+  inTurn(async () => {
+    const { playing } = await chrome.storage.session.get("playing");
     const stored = await chrome.storage.local.get();
-    for (const { id } of Games.ready()) {
-      const isDue = stored[`${id}.nextPlay`] <= Date.now();
-      await planNextGame(id);
-      if (isDue) await openGame(id);
-    }
-  })().finally(() => (checking = null));
-  return checking;
-}
+    const isDue = ({ id }) => stored[`${id}.nextPlay`] <= Date.now();
+    for (const game of Games.ready()) if (!isDue(game)) await planNextGame(game.id);
+    const next = Games.ready().find(isDue);
+    if (playing || !next) return;
+    await planNextGame(next.id);
+    await openGame(next.id);
+  });
+
+const GIVE_UP = "give up"; // the alarm for a page that never reports back, for example without internet
+const GIVE_UP_MINUTES = 3; // longer than daily.js waits
 
 async function openGame(id) {
   const url = `https://www.linkedin.com/games/${id}/`;
@@ -58,15 +66,27 @@ async function openGame(id) {
     // Chrome is running without a window.
     [tab] = (await chrome.windows.create({ url, focused: false })).tabs;
   }
-  await chrome.storage.session.set({ [tab.id]: id });
+  await chrome.storage.session.set({ [tab.id]: id, playing: tab.id });
+  await chrome.alarms.create(GIVE_UP, { delayInMinutes: GIVE_UP_MINUTES });
   await chrome.storage.local.set({ [`${id}.lastGame`]: { at: Date.now(), result: "Did not finish." } });
+}
+
+// Lets the next game start once the one in this tab is over. Without a tab, whichever is playing is over.
+async function gameIsOver(tabId) {
+  await inTurn(async () => {
+    const { playing } = await chrome.storage.session.get("playing");
+    if (tabId !== undefined && tabId !== playing) return;
+    await chrome.storage.session.remove("playing");
+    await chrome.alarms.clear(GIVE_UP);
+  });
+  await playNextGame();
 }
 
 // The page asks which daily game its tab was opened for, and reports how the game went.
 // The tab is closed only if the game finished, so a problem stays visible.
 chrome.runtime.onMessage.addListener((message, { tab }, reply) => {
   (async () => {
-    await checking; // the page can ask before its new tab has been noted down
+    await lastTurn; // the page can ask before its new tab has been noted down
     const key = String(tab?.id);
     const { [key]: id = null } = await chrome.storage.session.get(key);
     reply(id);
@@ -74,13 +94,18 @@ chrome.runtime.onMessage.addListener((message, { tab }, reply) => {
     await chrome.storage.session.remove(key);
     await chrome.storage.local.set({ [`${id}.lastGame`]: { at: Date.now(), result: message.result } });
     if (message.finished) await chrome.tabs.remove(tab.id);
+    await gameIsOver(tab.id);
   })();
   return true; // the reply comes later
 });
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  await chrome.storage.session.remove(String(tabId));
+  await gameIsOver(tabId);
+});
 
-chrome.runtime.onInstalled.addListener(() => moveOldSettings().then(showState).then(playDueGames));
-chrome.runtime.onStartup.addListener(() => showState().then(playDueGames));
-chrome.alarms.onAlarm.addListener(playDueGames);
+chrome.runtime.onInstalled.addListener(() => moveOldSettings().then(showState).then(playNextGame));
+chrome.runtime.onStartup.addListener(() => showState().then(playNextGame));
+chrome.alarms.onAlarm.addListener(({ name }) => (name === GIVE_UP ? gameIsOver() : playNextGame()));
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   showState();

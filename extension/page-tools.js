@@ -24,6 +24,10 @@
     return true;
   }
 
+  // Games share markup, so the address decides which one this is. A game's id is its name there:
+  // /games/zip/, or /games/view/mini-sudoku/desktop for a board inside a frame.
+  const isAt = (game) => location.pathname.split("/").includes(game.id);
+
   // press(grid, "ArrowUp", 38)
   function press(element, key, keyCode) {
     for (const type of ["keydown", "keyup"])
@@ -90,5 +94,5 @@
     };
   }
 
-  globalThis.PageTools = { waitFor, press, click, clockSeconds, waitForClock, startClock };
+  globalThis.PageTools = { isAt, waitFor, press, click, clockSeconds, waitForClock, startClock };
 })();
