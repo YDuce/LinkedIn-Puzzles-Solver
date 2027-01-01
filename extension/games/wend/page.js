@@ -9,8 +9,21 @@
   const isDrawn = (cell) => cell.dataset.cellWordColor !== undefined;
 
   function findBoard() {
-    Games.all.wend.words(); // start loading the words before the board is up
     return document.querySelector(ROW) && document.querySelector("[data-trail-grid]");
+  }
+
+  // The hidden words as LinkedIn sent them, or null. page-data.js answers before dispatchEvent returns.
+  function askPage(grid) {
+    let paths = null;
+    const listen = ({ detail }) => (paths = JSON.parse(detail));
+    grid.addEventListener("wend-tell", listen, { once: true });
+    try {
+      grid.dispatchEvent(new CustomEvent("wend-ask", { bubbles: true }));
+    } catch {
+      // LinkedIn changed something, so search for the words instead.
+    }
+    grid.removeEventListener("wend-tell", listen);
+    return paths;
   }
 
   // Words that are already accepted are left out, so a half-played board is a smaller board.
@@ -22,7 +35,8 @@
     const lengths = [...document.querySelectorAll(ROW)]
       .filter((row) => !row.closest("[data-locked=true]"))
       .map((row) => row.children.length);
-    return { rows: cells.length / cols, cols, letters, lengths };
+    const solution = askPage(grid)?.filter((path) => !isLocked(cells[path[0]])) ?? null;
+    return { rows: cells.length / cols, cols, letters, lengths, solution };
   }
 
   function point(cell, type, buttons) {
@@ -50,18 +64,19 @@
   async function play(grid, board, answer, { finishAt }) {
     const cells = cellsOf(grid);
 
-    // Drags through a word and waits for `beforeLast` before letting go. Returns whether LinkedIn took
+    // Drags through a word and waits for `beforeLast` before the last letter, because LinkedIn ends the
+    // game as soon as the last letter is covered, before letting go. Returns whether LinkedIn took
     // it, which shows within a few milliseconds, or null if the page stopped reacting.
     async function trace(path, beforeLast) {
       for (const [i, cell] of path.entries()) {
+        if (i === path.length - 1) await beforeLast();
         let tries = 0;
         do {
           // The page ignores the mouse until it has finished loading, so try again if nothing moved.
           if (tries++ === 20) return null;
           point(cells[cell], i ? "move" : "down", 1);
-        } while (!(await PageTools.waitFor(() => isDrawn(cells[cell]), 100)));
+        } while (!(await PageTools.waitFor(() => isDrawn(cells[cell]) || !grid.isConnected, 100)));
       }
-      await beforeLast();
       point(cells[path.at(-1)], "up", 0);
       return PageTools.waitFor(() => isLocked(cells[path[0]]) || !grid.isConnected, 250);
     }

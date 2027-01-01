@@ -56,7 +56,8 @@ Sumbreak's merges only make numbers bigger, so the smallest number has to merge 
 it. The search only tries those merges, and steps back when the tiles split into two groups. The board is hidden
 for the few milliseconds the merges take, because LinkedIn adds a 100 ms wait per merge while it is visible.
 
-Wend's search first drops every word the board has no letters for, then finds each way to trace the rest. It
+LinkedIn sends Wend's hidden words with the letters, and `games/wend/page-data.js` reads them from the page. If
+they are missing or don't fit the board, the solver searches for them. The search first drops every word the board has no letters for, then finds each way to trace the rest. It
 fills the cell with the fewest words through it first, and keeps the set with the most common words. If
 LinkedIn refuses a word, it keeps the accepted ones and looks for others. `games/wend/words.txt` is the word list.
 

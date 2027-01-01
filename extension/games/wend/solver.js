@@ -1,8 +1,9 @@
 // The rules of Wend, and a search that finds the words.
 //
-// A board is { rows, cols, letters, lengths }.
+// A board is { rows, cols, letters, lengths, solution }.
 //   letters: one character per cell, left to right, top to bottom. "." is a grey cell with no letter.
 //   lengths: how many letters each hidden word has, in any order.
+//   solution: the hidden words as lists of cells, when LinkedIn's page gave them. Otherwise left out.
 // An answer is a list of { word, path }, where the path is the cells the word passes through, in order.
 (() => {
   const HOLE = ".";
@@ -149,6 +150,8 @@
   // `found` and `wrong` hold words LinkedIn has already accepted or refused.
   // Rare words are only tried when the common ones can't fill the board.
   async function solve(board, { found = [], wrong = [] } = {}) {
+    const given = board.solution?.map((path) => ({ word: path.map((cell) => board.letters[cell]).join(""), path }));
+    if (given && !wrong.length && isSolved(board, given)) return given;
     const { common, all } = await words();
     return search(board, common, found, wrong) ?? search(board, all, found, wrong);
   }
