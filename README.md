@@ -1,6 +1,6 @@
 # LinkedIn Puzzles Solver
 
-A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Zip works today.
+A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Queens and Zip work today.
 Mini Sudoku, Patches, Sumbreak, Tango and Wend have a place in it but are not built yet.
 
 ## Install
@@ -12,8 +12,8 @@ Mini Sudoku, Patches, Sumbreak, Tango and Wend have a place in it but are not bu
 The toolbar button lists the games, each with its own on/off switch. They start on.
 Click a game's name for its settings.
 
-LinkedIn counts whole seconds, and a time of 0 may not save. So the Zip solver fills the board right away but
-holds the last move until the clock shows 1 second. Zip's settings let you pick a longer time.
+LinkedIn counts whole seconds, and a time of 0 may not save. So the solver fills the board right away but
+holds the last move until the clock shows 1 second. Each game's settings let you pick a longer time.
 
 You can also solve a board ahead: type it into the box in the game's settings. The answer is saved and played
 when that board appears.
@@ -33,6 +33,9 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 Zip's search walks forward one cell at a time and steps back when an empty cell has no way in or out, when
 part of the board is cut off, or when the next number can't be reached. It stops at the first full path.
 
+Queens' search keeps the open cells of each row, and places the next queen in the row with the fewest. It steps
+back when any row, column or color has no open cell left.
+
 ## Solve a board without the browser
 
 ```
@@ -41,6 +44,9 @@ node solve.js zip boards/zip/654.txt
 
 In a Zip board each cell is 3 characters wide. `.` is an empty cell, `|` is a wall to the right, and `---` on
 the line below is a wall underneath. `boards/zip/654.txt` is a real LinkedIn board to copy from.
+
+In a Queens board each cell is one letter, and cells of the same color have the same letter. Spaces are ignored.
+`boards/queens/975.txt` is a real LinkedIn board to copy from.
 
 ## Test
 
