@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { solve, isSolved, parseBoard } = require("../load.js").zip;
-const { randomFrom, makeBoard } = require("./zip-boards.js");
+const { randomFrom, makeBoard } = require("../random-boards/zip.js");
 
 test("solves the real LinkedIn board, Zip 654", () => {
   const board = parseBoard(readFileSync(join(__dirname, "../boards/zip/654.txt"), "utf8"));

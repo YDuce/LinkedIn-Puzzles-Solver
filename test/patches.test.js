@@ -3,8 +3,8 @@ const assert = require("node:assert");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { solve, isSolved, parseBoard } = require("../load.js").patches;
-const { methods } = require("../bench/patches.js");
-const { makeBoard, randomFrom } = require("./patches-boards.js");
+const { methods } = require("../compare/patches.js");
+const { makeBoard, randomFrom } = require("../random-boards/patches.js");
 
 test("solves the real LinkedIn board, Patches 289", () => {
   const board = parseBoard(readFileSync(join(__dirname, "../boards/patches/289.txt"), "utf8"));
@@ -76,7 +76,7 @@ for (const size of [5, 6, 7, 8, 10]) {
   }
 }
 
-// The methods in bench/patches.js are only worth timing if each one gets a right answer.
+// The methods in compare/patches.js are only worth timing if each one gets a right answer.
 for (const [name, method] of Object.entries(methods)) {
   test(`${name} solves the same boards`, () => {
     const random = randomFrom(1);

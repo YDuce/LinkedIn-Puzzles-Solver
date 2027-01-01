@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { solve, isSolved, parseBoard, formatAnswer } = require("../load.js")["mini-sudoku"];
-const { methods } = require("../bench/mini-sudoku.js");
+const { methods } = require("../compare/mini-sudoku.js");
 
 // Repeatable random numbers, so a failure can be run again.
 function randomFrom(seed) {

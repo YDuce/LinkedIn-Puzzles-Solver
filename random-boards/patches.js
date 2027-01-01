@@ -1,4 +1,4 @@
-// Random Patches boards, shared by the tests and bench/patches.js.
+// Random Patches boards, shared by the tests and compare/patches.js.
 
 // Repeatable random numbers, so a failure can be run again.
 function randomFrom(seed) {

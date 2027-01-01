@@ -4,7 +4,7 @@ const { execFileSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const zip = require("../load.js").zip;
-const { randomFrom, makeBoard } = require("../test/zip-boards.js");
+const { randomFrom, makeBoard } = require("../random-boards/zip.js");
 
 // What the extension used before: the same walk, but it checks the whole board before every step.
 function oldNeighbours({ rows, cols, walls }) {

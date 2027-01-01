@@ -1,8 +1,7 @@
 # How a game plugs in
 
-Each game is a folder here with two files. Both call `Games.add("<id>", { ... })`, and the parts are joined.
-The manifest already lists both files for Mini Sudoku, Patches, Pinpoint, Sumbreak, Tango, Wend and Zip, so those
-games only change their own folder. For any other file or game, add it to the first list in `manifest.json`.
+Each game is a folder here with two code files. Both call `Games.add("<id>", { ... })`, and the parts are joined.
+List both files of a new game in the first list in `manifest.json`. The games that are here are already listed.
 A game shows up in the popup, with its switch and settings, once it has `findBoard`. `zip` is the example.
 
 Loading a file must only define things. Don't touch `document`, `chrome` or `PageTools` outside a function,
@@ -56,6 +55,10 @@ unless `play` presses the start button itself, as Mini Sudoku does.
 that answer fits appears on LinkedIn, it is played without solving again. The popup's board box calls this.
 It works in the popup and the extension's page scripts. In Node, use `node solve.js <id> <file>`.
 
-## Tests and boards
+## Everything else a game has
 
-Put tests in `test/<id>.test.js`, starting from `require("../load.js")["<id>"]`, and real boards in `boards/<id>/`.
+- `README.md` in its folder: how it is solved, and how to type in a board. Link it from the main README.
+- `test/<id>.test.js`: its tests, starting from `require("../load.js")["<id>"]`.
+- `boards/<id>/`: real boards, as text.
+- `random-boards/<id>.js`: optional, makes random boards for the tests and the speed test.
+- `compare/<id>.js`: optional, a speed test against other ways of solving.

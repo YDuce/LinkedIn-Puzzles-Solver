@@ -14,7 +14,7 @@
   // Goes through the empty cells in order and tries each number that still fits, stepping back when none
   // does. What each row, column and region has used is kept as bits, so finding what fits is one step.
   // Smarter searches guess less but take longer to get going, and a page only solves one board:
-  // `node bench/mini-sudoku.js` compares them. Returns null if the board breaks the rules or can't be filled.
+  // `node compare/mini-sudoku.js` compares them. Returns null if the board breaks the rules or can't be filled.
   function solve(board) {
     const filled = [...board];
     const rows = Array(SIZE).fill(0);

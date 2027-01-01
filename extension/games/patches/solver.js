@@ -51,7 +51,7 @@
   // take the cell that the fewest patches can still cover, try each of those, and step back when
   // a cell has none left. Each cell heads a linked list of the patches that cover it, so patches
   // are hidden and put back by changing a few links. What is left depends only on which cells are
-  // covered, so covered areas that failed are remembered and not searched again. bench/patches.js times it against others.
+  // covered, so covered areas that failed are remembered and not searched again. compare/patches.js times it against others.
   function solve(board) {
     const size = board.rows * board.cols;
     const patches = listPatches(board);

@@ -9,7 +9,7 @@
     Object.assign(all[id], parts);
   }
 
-  // Games that can read and play a board. The rest are placeholders.
+  // Games that can read and play a board.
   const ready = () => Object.values(all).filter((game) => game.findBoard);
 
   // When a game finishes. LinkedIn counts whole seconds, and refuses to save a time that is too short:

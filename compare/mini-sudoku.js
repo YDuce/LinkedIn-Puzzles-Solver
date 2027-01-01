@@ -1,4 +1,4 @@
-// Times the Mini Sudoku solver against other ways to solve the same boards: node bench/mini-sudoku.js
+// Times the Mini Sudoku solver against other ways to solve the same boards: node compare/mini-sudoku.js
 const { execFileSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
