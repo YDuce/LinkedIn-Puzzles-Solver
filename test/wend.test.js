@@ -73,6 +73,14 @@ test("keeps accepted words and looks past refused ones", async () => {
   assert.ok(isSolved(real, answer) && found.every((entry) => answer.includes(entry)));
 });
 
+test("uses the words LinkedIn sent, unless they don't fit the board", async () => {
+  const solution = [[17, 23, 29, 28], [12, 6, 0, 1, 2], [25, 26, 27, 33, 34, 35], [3, 4, 5, 11, 10, 16, 22], [7, 13, 19, 18, 24, 30, 31, 32]];
+  const board = { ...realBoard(206), solution };
+  assert.deepStrictEqual((await solve(board)).map(({ path }) => path), solution);
+  const fixed = await solve({ ...board, solution: solution.slice(1) });
+  assert.ok(isSolved(board, fixed));
+});
+
 test("says so when there is no answer", async () => {
   assert.strictEqual(await solve(parseBoard("XQ\nZJ\n4")), null);
   assert.strictEqual(await solve(parseBoard("CAT")), null, "the word lengths are missing");

@@ -33,7 +33,8 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 Zip's search walks forward one cell at a time and steps back when an empty cell has no way in or out, when
 part of the board is cut off, or when the next number can't be reached. It stops at the first full path.
 
-Wend's search first drops every word the board has no letters for, then finds each way to trace the rest. It
+LinkedIn sends Wend's hidden words with the letters, and `games/wend/page-data.js` reads them from the page. If
+they are missing or don't fit the board, the solver searches for them. The search first drops every word the board has no letters for, then finds each way to trace the rest. It
 fills the cell with the fewest words through it first, and keeps the set with the most common words. If
 LinkedIn refuses a word, it keeps the accepted ones and looks for others. `games/wend/words.txt` is the word list.
 

@@ -34,6 +34,12 @@
     },
     {
       "matches": ["https://www.linkedin.com/*"],
+      "js": ["games/wend/page-data.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.linkedin.com/*"],
       "js": ["page-tools.js", "run.js"],
       "all_frames": true
     }
