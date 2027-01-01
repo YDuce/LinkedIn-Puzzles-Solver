@@ -15,7 +15,7 @@ After an update, click the reload arrow on the extension's card.
 Click the toolbar button, then a game's name.
 
 - **Solve when I open it**: on or off.
-- **Finish in**: 1 to 60 seconds. LinkedIn refused to save some games at 1, so most start at 2.
+- **Finish in**: 1 to 60 seconds. Signed in, LinkedIn won't save a 1, so most start at 2.
 - **Play daily at**: plays once a day in a background tab, even if the switch above is off.
 - **Solve a board ahead of time**: type in a board, and its answer is played when that board appears.
 
