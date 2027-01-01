@@ -39,12 +39,25 @@
   }
 
   const puzzles = new WeakMap(); // the grid's puzzle, so the page is searched once
+
+  // The words normally come before the board. Say so if they never do, as nothing else would show why it isn't solved.
+  const waiting = new WeakSet();
+  function warnLater(grid) {
+    if (!waiting.has(grid)) {
+      waiting.add(grid);
+      setTimeout(() => {
+        if (grid.isConnected && !puzzles.has(grid)) console.warn("[Crossclimb solver] LinkedIn's words for this board are not on the page.");
+      }, 3000);
+    }
+    return null;
+  }
+
   function findBoard() {
     const grid = document.querySelector(GRID);
     if (!grid) return null;
     if (!puzzles.has(grid)) {
       const puzzle = findPuzzle();
-      if (!puzzle) return null;
+      if (!puzzle) return warnLater(grid);
       puzzles.set(grid, puzzle);
     }
     return grid;
@@ -82,21 +95,30 @@
   // LinkedIn lets rows be moved by keyboard: space picks one up, arrows move it, space drops it.
   async function moveUp(grid, row, steps) {
     const handle = row.querySelector("[data-sortable-handle]");
+    const list = row.parentElement;
     const target = middleOf(grid).indexOf(row) - steps;
     handle.focus();
     PageTools.press(handle, " ", 32);
-    // The list takes the focus once the row is picked up, and the arrow keys go there.
-    if (!(await PageTools.waitFor(() => document.activeElement !== handle && grid.contains(document.activeElement), 1000))) return false;
+    if (!(await PageTools.waitFor(() => row.classList.contains("is-activated"), 1000))) return false;
     for (let i = 0; i < steps; i++) {
       const before = row.style.transform;
-      PageTools.press(document.activeElement, "ArrowUp", 38);
+      // The list listens for these keys, even when something else on the page has the focus.
+      PageTools.press(list, "ArrowUp", 38);
       if (!(await PageTools.waitFor(() => row.style.transform !== before, 1000))) return false;
     }
-    PageTools.press(document.activeElement, " ", 32);
+    PageTools.press(list, " ", 32);
     return PageTools.waitFor(() => middleOf(grid)[target] === row && !row.style.transform, 1000);
   }
 
+  // On the first visit LinkedIn opens "How to play" over the board. Its clock stands still until that is closed.
+  function closeHelp() {
+    const help = () => document.querySelector(".crossclimb-tutorial-modal");
+    help()?.querySelector(".artdeco-modal__dismiss")?.click();
+    return PageTools.waitFor(() => !help(), 2000);
+  }
+
   async function play(grid, board, answer, { finishAt }) {
+    if (!(await closeHelp())) return false;
     const waitUntil = PageTools.startClock(); // LinkedIn's clock is often not on the page
     for (const row of middleOf(grid)) if (!(await answerRow(row, board))) return false;
 
@@ -110,7 +132,8 @@
     }
 
     const ends = () => [rowsOf(grid)[0], rowsOf(grid).at(-1)];
-    if (!(await PageTools.waitFor(() => ends().every((row) => inputsOf(row).length), 3000))) return false;
+    // This takes about a second, but much longer in a background tab on a busy computer.
+    if (!(await PageTools.waitFor(() => ends().every((row) => inputsOf(row).length), 20_000))) return false;
     const [top, bottom] = ends();
     type(top, ladder[0]);
     type(bottom, ladder.at(-1), 0, -1);

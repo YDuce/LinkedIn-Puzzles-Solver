@@ -22,6 +22,9 @@ Click a game's name for its settings:
 - **Play daily at** plays the game once a day in a background tab, even if its switch is off. It starts off.
 - **Solve a board ahead of time** takes a board you type in. The answer is saved and played when that board appears.
 
+**Play all daily at**, under the list of games, sets one time for every game that is switched on. To leave a game
+out, click it and turn off its own **Play daily at**. Games that are due together play one after another.
+
 The daily game needs Chrome running and you signed in to LinkedIn. If Chrome is closed or the computer is asleep
 at that time, it plays when they are back. The tab closes when the game is done. If something goes wrong, the tab
 stays open and the settings say what happened.
@@ -37,7 +40,8 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 - `extension/block-input.js` keeps your mouse and keyboard off the game while it is being solved.
 - `extension/page-tools.js` has the key presses, clicks and clock that games share.
 - `extension/popup.js` is the list of games and their settings.
-- `extension/background.js` and `extension/daily.js` play the daily game.
+- `extension/background.js` and `extension/daily.js` play the daily game. `extension/background-tab.js` lets a
+  game finish in a tab Chrome isn't drawing.
 - `extension/background.js` also gives the solver to LinkedIn tabs that were already open when the extension was
   installed or reloaded, as Chrome only does that for pages loaded later.
 - `extension/clear-stuck-game.js` removes the board and time LinkedIn keeps in the browser for games that are on, so a game that failed to save can be played again.

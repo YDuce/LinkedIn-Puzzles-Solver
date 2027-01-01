@@ -26,6 +26,7 @@
     const solvedAt = performance.now();
     const settings = Games.settingsOf(game, stored);
     const ok = await game.play(element, board, answer, settings);
+    if (ok && game.id === dailyGame) document.dispatchEvent(new Event("puzzle-solver-daily-solved")); // for background-tab.js
     const ms = (from, to) => `${Math.round(to - from)} ms`;
     if (ok)
       console.log(
@@ -38,16 +39,12 @@
     await PageTools.waitFor(() => !element.isConnected, 2000);
   }
 
-  // Games share markup, so the address decides which one this is. A game's id is its name there:
-  // /games/zip/, or /games/view/mini-sudoku/desktop for a board inside a frame.
-  const isHere = (game) => location.pathname.split("/").includes(game.id);
-
   let dailyGame = null; // the game this tab was opened to play, if it is a daily tab
   const gamesOn = () => Games.ready().filter((game) => Games.isOn(game, stored) || game.id === dailyGame);
   const run = () => {
     // After the extension is reloaded, a new copy takes over in this tab (see background.js) and this one is cut off.
     if (!chrome.runtime?.id) return watcher.disconnect();
-    for (const game of gamesOn().filter(isHere)) solveOnPage(game).catch((error) => console.error(`[${game.name} solver]`, error));
+    for (const game of gamesOn().filter(PageTools.isAt)) solveOnPage(game).catch((error) => console.error(`[${game.name} solver]`, error));
   };
 
   // LinkedIn swaps pages without reloading, so keep watching for a board.

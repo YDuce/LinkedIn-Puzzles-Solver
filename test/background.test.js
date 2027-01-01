@@ -21,7 +21,7 @@ test("open LinkedIn tabs get the solver when the extension is installed or reloa
     storage: { local: area, session: area, onChanged: event() },
     alarms: { onAlarm: event(), clear: async () => {}, create: async () => {} },
     action: { setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {} },
-    tabs: { query: async () => [{ id: 1 }, { id: 2 }] },
+    tabs: { query: async () => [{ id: 1 }, { id: 2 }], onRemoved: event() },
     scripting: {
       executeScript: async ({ target, files, world, func }) => {
         if (target.tabId === 1) throw new Error("Cannot access contents of the page");
@@ -35,7 +35,7 @@ test("open LinkedIn tabs get the solver when the extension is installed or reloa
   chrome.runtime.onInstalled.fire({ reason: "update" });
   await new Promise((resolve) => setTimeout(resolve, 20));
 
-  const expected = manifest.content_scripts.filter(({ js }) => !js.includes("clear-stuck-game.js"));
+  const expected = manifest.content_scripts.filter(({ js }) => !["clear-stuck-game.js", "background-tab.js"].includes(js[0]));
   assert.strictEqual(
     JSON.stringify(added),
     JSON.stringify(expected.map(({ js, world = "ISOLATED", all_frames }) => ({ files: js, world, frames: all_frames ? [0, 3] : [0] }))),
