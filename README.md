@@ -49,8 +49,8 @@ three other ways on the same boards.
 Mini Sudoku's search always fills the cell with the fewest numbers left. The board is on the page before you press
 "Solve now", so it is solved first, then the solver presses the button and fills every cell but the last at once.
 
-Patches lists every rectangle each clue allows, then takes the empty cell that the fewest of them can cover,
-tries those, and drops whatever overlaps. It remembers which covered areas failed so it never repeats one.
+Patches lists every rectangle each clue allows, then takes the empty cell that the fewest of them can cover and
+tries those. `node bench/patches.js` times this against other ways of solving the same boards.
 
 Sumbreak's merges only make numbers bigger, so the smallest number has to merge with something already beside
 it. The search only tries those merges, and steps back when the tiles split into two groups. The board is hidden
