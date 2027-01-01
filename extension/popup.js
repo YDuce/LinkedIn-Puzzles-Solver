@@ -32,7 +32,7 @@ async function showSettings(game) {
   solve.onclick = async () => {
     try {
       const answer = await Games.solveAhead(game.id, input.value);
-      result.textContent = answer ? `${answer}\n\nSaved. It is played when this board appears.` : "This board has no solution.";
+      result.textContent = answer ? `${answer}\n\nSaved for when this board appears.` : "This board has no solution.";
     } catch {
       result.textContent = "This board could not be read.";
     }
