@@ -22,7 +22,14 @@
     window.removeEventListener("click", blockLink);
   }
 
+  // On a first visit LinkedIn opens "How to play" over Crossclimb and only starts its clock once someone
+  // closes it, so the game would be saved with no time. This marks it as seen, as closing it does.
+  function skipHowToPlay(game) {
+    if (game.id === "crossclimb") localStorage["play:tutorial:crossclimb"] ??= "true";
+  }
+
   async function playDailyGame(game) {
+    skipHowToPlay(game);
     const giveUpAt = Date.now() + 120_000;
     while (!atResults() && Date.now() < giveUpAt) {
       if (!game.findBoard()) clickStart();
