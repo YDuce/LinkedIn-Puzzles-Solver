@@ -19,6 +19,8 @@
         "games/patches/page.js",
         "games/pinpoint/solver.js",
         "games/pinpoint/page.js",
+        "games/queens/solver.js",
+        "games/queens/page.js",
         "games/sumbreak/solver.js",
         "games/sumbreak/page.js",
         "games/tango/solver.js",
