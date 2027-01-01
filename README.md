@@ -22,7 +22,8 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 - `extension/solver.js` holds the rules and the search. It walks forward one cell at a time and steps back
   when an empty cell has no way in or out, when part of the board is cut off, or when the next number
   can't be reached. It stops at the first full path.
-- `extension/background.js` runs the on/off button.
+- `extension/clear-stuck-game.js` removes a game LinkedIn could not save because it finished in 0 seconds.
+- `extension/background.js` runs the on/off button and the finish time menu.
 
 ## Solve a board without the browser
 

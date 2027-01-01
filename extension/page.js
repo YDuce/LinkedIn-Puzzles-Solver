@@ -69,32 +69,20 @@
     cell.dispatchEvent(new MouseEvent("click", at));
   }
 
-  // The seconds shown on the game's own clock, or null if it can't be found.
-  // Other times can be on the page, such as when a message was sent, so this only
-  // accepts a time that sits right next to the clock icon.
+  // The seconds on LinkedIn's own clock, which is the time it saves.
+  // The "Show clock" setting only makes it invisible, so it can still be read.
   function clockSeconds() {
-    const clock = [...document.querySelectorAll('svg[id^="clock"] + span')].find((el) =>
-      /^\d+:\d\d$/.test(el.textContent.trim()),
-    );
+    const clock = document.querySelector('svg[id^="clock"] + span');
     if (!clock) return null;
-    const [minutes, seconds] = clock.textContent.trim().split(":").map(Number);
+    const [minutes, seconds] = clock.textContent.split(":").map(Number);
     return minutes * 60 + seconds;
   }
 
-  // LinkedIn counts whole seconds, so a faster finish is sent as a time of 0.
-  // This holds back the last move until our own timer and the game's clock both reach
-  // `seconds`. If the clock can't be found, our timer waits 1.5 seconds extra, because the
-  // game's clock can start after the board appears.
-  function waitForClock(seconds, boardSeenAt) {
-    const reached = () => {
-      const ourTimer = (performance.now() - boardSeenAt) / 1000;
-      const clock = clockSeconds();
-      return clock === null ? ourTimer >= seconds + 1.5 : ourTimer >= seconds && clock >= seconds;
-    };
-    return waitFor(reached, seconds * 1000 + 5000);
-  }
+  // LinkedIn counts whole seconds and can't save a time of 0, so the last move waits for its
+  // clock. If the clock is ever missing, this gives up after 5 extra seconds and finishes.
+  const waitForClock = (seconds) => waitFor(() => clockSeconds() >= seconds, (seconds + 5) * 1000);
 
-  async function play(grid, path, cols, finishAt, boardSeenAt) {
+  async function play(grid, path, cols, finishAt) {
     const cells = cellsOf(grid);
     const filledCount = () => cells.filter(isFilled).length;
     if (filledCount() > 1) {
@@ -102,7 +90,7 @@
       if (!(await waitFor(() => filledCount() === 1, 1000))) return false;
     }
     for (let i = 1; i < path.length; i++) {
-      if (i === path.length - 1) await waitForClock(finishAt, boardSeenAt);
+      if (i === path.length - 1) await waitForClock(finishAt);
       const done = () => isFilled(cells[path[i]]) || !grid.isConnected;
       let tries = 0;
       do {
@@ -127,13 +115,13 @@
     if (!path) return console.warn("[Zip solver] No path found. The board may have been read wrong.", board);
     const solvedAt = performance.now();
     const { finishAt = 1 } = await chrome.storage.local.get("finishAt");
-    const ok = await play(grid, path, board.cols, finishAt, started);
+    const ok = await play(grid, path, board.cols, finishAt);
     const ms = (from, to) => `${Math.round(to - from)} ms`;
     const { version } = chrome.runtime.getManifest();
     if (ok)
       console.log(
         `[Zip solver ${version}] Read and solved in ${ms(started, solvedAt)}. Finished after ${ms(started, performance.now())}, ` +
-          `set to ${finishAt} s. Game clock: ${clockSeconds() ?? "not found"}.`,
+          `set to ${finishAt} s. Game clock: ${clockSeconds() ?? "missing"}.`,
       );
     else console.warn("[Zip solver] The page stopped accepting moves.");
   }
