@@ -18,6 +18,13 @@
 
   let board = null; // the board being solved
 
+  // LinkedIn stops a game's clock when its page loses the focus or gets covered, and the last move waits for that
+  // clock. So while a game is being solved the page is not told, and the clock runs on.
+  function keepClockRunning(event) {
+    if (event.isTrusted && board?.isConnected && (event.target === window || event.target === document)) event.stopImmediatePropagation();
+  }
+  for (const type of ["blur", "visibilitychange"]) window.addEventListener(type, keepClockRunning, { capture: true });
+
   // The game is the board and its buttons, like Undo and Hint. A game can listen for keys on the whole
   // page, whatever is selected, so keys only count as meant for something else in a text box outside the game.
   const isKey = (type) => type.startsWith("key");
@@ -41,6 +48,7 @@
   // Blocks until the function it returns is called, or for `seconds` at most.
   function blockInput(element, seconds) {
     board = element;
+    window.dispatchEvent(new Event("focus")); // starts the clock again if the page was left before this
     const release = () => {
       clearTimeout(timer);
       if (board === element) board = null;

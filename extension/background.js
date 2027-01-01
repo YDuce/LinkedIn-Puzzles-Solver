@@ -1,4 +1,4 @@
-// Shows on the toolbar button whether any game is on, and plays games once a day in their own window.
+// Shows on the toolbar button whether any game is on, and plays games once a day, one tab after another.
 importScripts(...chrome.runtime.getManifest().content_scripts[0].js);
 
 async function showState() {
@@ -57,23 +57,30 @@ const playNextGame = () =>
 const GIVE_UP = "give up"; // the alarm for a page that never reports back, for example without internet
 const GIVE_UP_MINUTES = 3; // longer than daily.js waits
 
-// Daily games share a window of their own, which opens without taking the keyboard. Chrome slows down a tab
-// that can't be seen, and a game in one took seconds longer than the time that was picked.
+// A daily game keeps its tab in front until it is solved. LinkedIn pauses its clock when the tab loses the
+// focus, and Chrome slows down a tab that can't be seen.
+async function bringToFront({ id, windowId }) {
+  const [tab, { focused, state }] = await Promise.all([chrome.tabs.get(id), chrome.windows.get(windowId)]);
+  if (tab.active && focused) return;
+  if ((await chrome.runtime.getContexts({ contextTypes: ["POPUP"] })).length) return; // you are in the settings
+  await chrome.tabs.update(id, { active: true });
+  await chrome.windows.update(windowId, { focused: true, ...(state === "minimized" && { state: "normal" }) });
+}
+
+// Each game gets a new tab.
 async function openGame(id) {
   const url = `https://www.linkedin.com/games/${id}/`;
-  const { dailyWindow } = await chrome.storage.session.get("dailyWindow");
   let tab;
   try {
-    // Opening the tab in front right away would pull the window in front of what you are doing.
-    tab = await chrome.tabs.create({ url, windowId: dailyWindow ?? chrome.windows.WINDOW_ID_NONE, active: false });
-    await chrome.tabs.update(tab.id, { active: true });
+    tab = await chrome.tabs.create({ url });
   } catch {
-    // There is no daily window yet, or it was closed.
-    [tab] = (await chrome.windows.create({ url, focused: false, width: 1000, height: 850 })).tabs;
+    // Chrome is running without a window.
+    [tab] = (await chrome.windows.create({ url })).tabs;
   }
-  await chrome.storage.session.set({ [tab.id]: id, playing: tab.id, dailyWindow: tab.windowId });
+  await chrome.storage.session.set({ [tab.id]: id, playing: tab.id });
   await chrome.alarms.create(GIVE_UP, { delayInMinutes: GIVE_UP_MINUTES });
   await chrome.storage.local.set({ [`${id}.lastGame`]: { at: Date.now(), result: "Did not finish." } });
+  await bringToFront(tab);
 }
 
 // Lets the next game start once the one in this tab is over. Without a tab, whichever is playing is over.
@@ -95,10 +102,11 @@ chrome.runtime.onMessage.addListener((message, { tab }, reply) => {
     const key = String(tab?.id);
     const { [key]: id = null } = await chrome.storage.session.get(key);
     reply(id);
+    if (id && message.toFront) await bringToFront(tab);
     if (!id || !message.result) return;
     await chrome.storage.session.remove(key);
     await chrome.storage.local.set({ [`${id}.lastGame`]: { at: Date.now(), result: message.result } });
-    await gameIsOver(tab.id); // opens the next game first, so the window stays open between games
+    await gameIsOver(tab.id); // opens the next game first, so Chrome never closes its last tab
     if (message.finished) await chrome.tabs.remove(tab.id);
   })();
   return true; // the reply comes later

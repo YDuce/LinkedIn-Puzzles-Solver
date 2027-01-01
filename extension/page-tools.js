@@ -84,21 +84,14 @@
   function startClock() {
     let counted = 0;
     let timer;
-    const go = () => (timer ??= setTimeout(step, 500));
-    const stop = () => (timer = clearTimeout(timer));
     const step = () => {
       counted += 0.5;
-      stop();
-      go();
+      timer = setTimeout(step, 500);
     };
-    // LinkedIn's timer stops when you switch to another tab. In a tab opened in the background it runs.
-    const onSwitch = () => (document.hidden ? stop() : go());
-    document.addEventListener("visibilitychange", onSwitch);
-    go();
+    timer = setTimeout(step, 500);
     return async function waitUntil(seconds) {
       while (clockSeconds() === null && counted < seconds) await rest(10);
-      document.removeEventListener("visibilitychange", onSwitch);
-      stop();
+      clearTimeout(timer);
       if (clockSeconds() === null) await rest(50); // let LinkedIn's count go first
       else await waitForClock(seconds);
     };

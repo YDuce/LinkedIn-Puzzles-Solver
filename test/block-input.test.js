@@ -21,8 +21,8 @@ function makePage() {
   const body = new Element();
   const game = new Element(body); // <main>
   const listeners = {};
-  const window = { addEventListener: (type, listener) => (listeners[type] = listener) };
-  const page = { window, Element, document: { body, documentElement: new Element() }, setTimeout, clearTimeout };
+  const window = { addEventListener: (type, listener) => (listeners[type] = listener), dispatchEvent: () => true };
+  const page = { window, Element, Event, document: { body, documentElement: new Element() }, setTimeout, clearTimeout };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../extension/block-input.js"), "utf8"), page);
   const send = (type, target, more = {}) => {
     const done = { reached: true, prevented: false };
@@ -36,7 +36,7 @@ function makePage() {
     });
     return done;
   };
-  return { block: page.blockInput, board: new Element(game), beside: new Element(body), searchBox: new Element(body, true), body, send };
+  return { block: page.blockInput, board: new Element(game), beside: new Element(body), searchBox: new Element(body, true), body, window, document: page.document, send };
 }
 const passed = { reached: true, prevented: false };
 const blocked = { reached: false, prevented: true };
@@ -74,4 +74,15 @@ test("control comes back when the board goes away or time runs out", async () =>
   assert.deepStrictEqual(send("click", board), blocked);
   await new Promise((resolve) => setTimeout(resolve, 60));
   assert.deepStrictEqual(send("click", board), passed);
+});
+
+test("LinkedIn is not told that its page was left while a game is being solved, so its clock runs on", () => {
+  const { block, board, window, document, send } = makePage();
+  assert.strictEqual(send("blur", window).reached, true);
+  const release = block(board, 10);
+  assert.strictEqual(send("blur", window).reached, false);
+  assert.strictEqual(send("visibilitychange", document).reached, false);
+  assert.strictEqual(send("blur", board).reached, true, "leaving a cell or a text box is part of the game");
+  release();
+  assert.strictEqual(send("blur", window).reached, true);
 });

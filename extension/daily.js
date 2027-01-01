@@ -30,14 +30,21 @@
   const savedGames = ({ id }) =>
     JSON.stringify(Object.entries(localStorage).filter(([key]) => key.match(/,(\d+),-?\d+\):isSavedToApi$/)?.[1] === String(NUMBERS[id])).sort());
 
+  // run.js can send these as soon as the page loads, so this listens before it asks anything.
+  let solvedAt = null;
+  let wasDone = false; // solved before this visit
+  document.addEventListener("puzzle-solver-daily-solved", () => (solvedAt = Date.now()));
+  document.addEventListener("puzzle-solver-already-solved", () => (wasDone = true));
+
   async function playDailyGame(game) {
     const savedBefore = savedGames(game);
-    let solvedAt = null;
-    document.addEventListener("puzzle-solver-daily-solved", () => (solvedAt = Date.now())); // from run.js
     let giveUpAt = Date.now() + 120_000;
-    while (!atResults() && Date.now() < giveUpAt) {
+    while (!atResults() && !wasDone && Date.now() < giveUpAt) {
       if (solvedAt) giveUpAt = Math.min(giveUpAt, solvedAt + 60_000); // LinkedIn tries a few times to save
-      else if (!game.findBoard()) clickStart();
+      else {
+        if (!top.document.hasFocus()) chrome.runtime.sendMessage({ toFront: true });
+        if (!game.findBoard()) clickStart();
+      }
       await rest(1000);
     }
     // The results can show in a frame before the game is saved. A game solved before today's visit has no new note.
@@ -45,10 +52,11 @@
     for (let tries = 0; atResults() && !isSaved() && tries < 15; tries++) await rest(1000);
 
     let result = "Solved.";
-    if (!atResults()) result = solvedAt ? NOT_SAVED : "Did not finish.";
+    if (wasDone) result = "Solved already.";
+    else if (!atResults()) result = solvedAt ? NOT_SAVED : "Did not finish.";
     else if (isGuest()) result = "Not saved: sign in to LinkedIn.";
     else if (!isSaved()) result = NOT_SAVED;
-    chrome.runtime.sendMessage({ result, finished: result === "Solved." });
+    chrome.runtime.sendMessage({ result, finished: result.startsWith("Solved") });
   }
 
   // This runs in every frame, and only the one with the game finds a start button and results.
