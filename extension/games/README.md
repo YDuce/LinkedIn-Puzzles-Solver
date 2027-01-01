@@ -1,7 +1,7 @@
 # How a game plugs in
 
 Each game is a folder here with two files. Both call `Games.add("<id>", { ... })`, and the parts are joined.
-The manifest already lists both files for Mini Sudoku, Patches, Sumbreak, Tango, Wend and Zip, so those
+The manifest already lists both files for Mini Sudoku, Patches, Pinpoint, Sumbreak, Tango, Wend and Zip, so those
 games only change their own folder. For any other file or game, add it to the first list in `manifest.json`.
 A game shows up in the popup, with its switch and settings, once it has `findBoard`. `zip` is the example.
 
@@ -31,7 +31,7 @@ You choose what a board and an answer look like. Both must be plain JSON data, b
 
 - `findBoard()`: returns the board's element, or `null` if this game's board is not on the page or not
   ready. It runs on every page change, so keep it to a quick `querySelector`. Each element is solved once.
-- `readBoard(element)`: returns the board, or `null` if it is already solved.
+- `readBoard(element)`: returns the board, or `null` if it is already solved. It may return a promise.
 - `play(element, board, answer, settings)`: makes the moves. Returns a promise of `true`, or `false` if the
   page stopped accepting them. `settings` holds the chosen values, like `{ finishAt: 1 }`. Before the last move,
   `await PageTools.waitForClock(settings.finishAt)`, because LinkedIn can't save a time of 0. If the game's clock
