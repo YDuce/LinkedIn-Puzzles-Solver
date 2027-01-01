@@ -35,8 +35,9 @@ part of the board is cut off, or when the next number can't be reached. It stops
 
 Pinpoint has nothing to search. LinkedIn sends the accepted answers to the browser along with the clues, so the
 solver asks LinkedIn for today's game the same way the page does, and types the first answer. It uses no other
-site. If LinkedIn ever stops sending the answers, you can type a board into Pinpoint's settings: the clues, one
-per line, then `Answer: Things you can throw`.
+site. The answer is ready before you press Start, and is sent after 1 second, or the longer time you pick.
+If LinkedIn ever stops sending the answers, you can type a board into Pinpoint's settings: the clues, one per
+line, then `Answer: Things you can throw`.
 
 ## Solve a board without the browser
 
