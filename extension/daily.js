@@ -34,5 +34,9 @@
   }
 
   // This runs in every frame, and only the one with the game finds a start button and results.
-  chrome.runtime.sendMessage({}).then((id) => id && PageTools.isAt(Games.all[id]) && playDailyGame(Games.all[id]));
+  chrome.runtime.sendMessage({}).then((id) => {
+    if (!id) return;
+    sessionStorage.setItem("puzzleSolverDaily", id); // tells background-tab.js to keep this tab going
+    if (PageTools.isAt(Games.all[id])) playDailyGame(Games.all[id]);
+  });
 })();
