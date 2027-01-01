@@ -9,7 +9,7 @@
     Object.assign(all[id], parts);
   }
 
-  // Games that can read and play a board. The rest are placeholders.
+  // Games that can read and play a board.
   const ready = () => Object.values(all).filter((game) => game.findBoard);
 
   // The lowest time a game may finish with. LinkedIn counts whole seconds and can't save a 0.

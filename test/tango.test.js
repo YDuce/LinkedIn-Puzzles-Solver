@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { solve, isSolved, parseBoard } = require("../load.js").tango;
-const { empty, randomFrom, countAnswers, makeBoard } = require("./tango.boards.js");
+const { empty, randomFrom, countAnswers, makeBoard } = require("../random-boards/tango.js");
 
 test("solves the real LinkedIn board, Tango 815", () => {
   const board = parseBoard(readFileSync(join(__dirname, "../boards/tango/815.txt"), "utf8"));

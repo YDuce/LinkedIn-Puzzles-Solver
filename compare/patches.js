@@ -1,10 +1,10 @@
-// Times different ways to solve Patches on the same boards: node bench/patches.js
+// Times different ways to solve Patches on the same boards: node compare/patches.js
 // The extension uses the one in extension/games/patches/solver.js. The others are kept here to compare.
 const { readFileSync, readdirSync } = require("node:fs");
 const { join } = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { solve, isSolved, parseBoard, listPatches } = require("../load.js").patches;
-const { makeBoard, randomFrom } = require("../test/patches-boards.js");
+const { makeBoard, randomFrom } = require("../random-boards/patches.js");
 
 const corners = ({ top, left, bottom, right }) => ({ top, left, bottom, right });
 const overlap = (a, b) => a.top <= b.bottom && b.top <= a.bottom && a.left <= b.right && b.left <= a.right;

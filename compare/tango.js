@@ -203,7 +203,7 @@ if (require.main === module) {
   if (only) console.log(time(methods[only], real));
   else {
     // The extension solves one board per page, so the first solve in a new process matters most.
-    const { makeBoard, randomFrom } = require("../test/tango.boards.js");
+    const { makeBoard, randomFrom } = require("../random-boards/tango.js");
     const random = randomFrom(6);
     const boards = Array.from({ length: 300 }, () => makeBoard(6, Math.floor(random() * 11), random).board);
     for (const [name, solve] of Object.entries(methods)) {
