@@ -30,5 +30,6 @@
 
   const formatAnswer = (board, answer) => answer.guess;
 
-  Games.add("pinpoint", { name: "Pinpoint", settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer });
+  // Pinpoint has no clock, so it does not need the longer default.
+  Games.add("pinpoint", { name: "Pinpoint", settings: [{ ...Games.finishAt, default: 1 }], solve, isSolved, parseBoard, formatAnswer });
 })();

@@ -12,12 +12,13 @@
   // Games that can read and play a board.
   const ready = () => Object.values(all).filter((game) => game.findBoard);
 
-  // The lowest time a game may finish with. LinkedIn counts whole seconds and can't save a 0.
+  // When a game finishes. LinkedIn counts whole seconds, and refuses to save a time that is too short:
+  // signed in, Patches was refused at 1 second and Tango was saved at 2.
   const finishAt = {
     key: "finishAt",
     label: "Finish in",
     unit: "seconds",
-    default: 1,
+    default: 2,
     min: 1,
     max: 60,
   };
