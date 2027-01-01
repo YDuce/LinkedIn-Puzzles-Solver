@@ -33,3 +33,46 @@ test("the rule check rejects bad ladders", () => {
 test("refuses a typed board that is not words", () => {
   assert.throws(() => parseBoard("1 2 3"));
 });
+
+// Repeatable random numbers, so a failure can be run again.
+function randomFrom(seed) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+
+// Makes a ladder of made-up words by changing one letter at a time, then mixes up the middle.
+function makeBoard(random) {
+  const length = 4 + Math.floor(random() * 3);
+  const letter = () => String.fromCharCode(65 + Math.floor(random() * 26));
+  const words = [Array.from({ length }, letter).join("")];
+  while (words.length < 7) {
+    const next = [...words.at(-1)];
+    next[Math.floor(random() * length)] = letter();
+    if (!words.includes(next.join(""))) words.push(next.join(""));
+  }
+  const middle = words.slice(1, -1);
+  const mixed = [];
+  while (middle.length) mixed.push(...middle.splice(Math.floor(random() * middle.length), 1));
+  return { words: [words[0], ...mixed, words.at(-1)] };
+}
+
+// The other way to do it: try every order of the middle words until one fits.
+function solveByTryingAll(board) {
+  const orders = (words) =>
+    words.length ? words.flatMap((word, i) => orders(words.toSpliced(i, 1)).map((rest) => [word, ...rest])) : [[]];
+  const ladders = orders(board.words.slice(1, -1)).map((middle) => [board.words[0], ...middle, board.words.at(-1)]);
+  return ladders.find((ladder) => isSolved(board, ladder));
+}
+
+test("solves 1000 random boards, and compares the two methods", (t) => {
+  const random = randomFrom(1);
+  const boards = Array.from({ length: 1000 }, () => makeBoard(random));
+  for (const [name, method] of Object.entries({ "stepping back": solve, "trying every order": solveByTryingAll })) {
+    const started = performance.now();
+    const ladders = boards.map(method);
+    t.diagnostic(`${name}: ${((performance.now() - started) / boards.length).toFixed(4)} ms a board`);
+    ladders.forEach((ladder, i) => assert.ok(ladder && isSolved(boards[i], ladder), JSON.stringify(boards[i])));
+  }
+});
