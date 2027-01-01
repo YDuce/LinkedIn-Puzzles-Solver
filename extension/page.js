@@ -69,7 +69,23 @@
     cell.dispatchEvent(new MouseEvent("click", at));
   }
 
-  async function play(grid, path, cols) {
+  // The seconds shown on the game's own clock, or null if the clock is hidden.
+  function clockSeconds() {
+    const clock = [...document.querySelectorAll("span")].find((el) => /^\d+:\d\d$/.test(el.textContent.trim()));
+    if (!clock) return null;
+    const [minutes, seconds] = clock.textContent.trim().split(":").map(Number);
+    return minutes * 60 + seconds;
+  }
+
+  // LinkedIn counts whole seconds, so a faster finish is sent as a time of 0.
+  // This holds back the last move until the clock reads at least `seconds`. If the clock is
+  // hidden, it waits 1.5 seconds extra, because the clock can start after the board appears.
+  function waitForClock(seconds, boardSeenAt) {
+    const reached = () => (clockSeconds() ?? (performance.now() - boardSeenAt) / 1000 - 1.5) >= seconds;
+    return waitFor(reached, seconds * 1000 + 5000);
+  }
+
+  async function play(grid, path, cols, finishAt, boardSeenAt) {
     const cells = cellsOf(grid);
     const filledCount = () => cells.filter(isFilled).length;
     if (filledCount() > 1) {
@@ -77,6 +93,7 @@
       if (!(await waitFor(() => filledCount() === 1, 1000))) return false;
     }
     for (let i = 1; i < path.length; i++) {
+      if (i === path.length - 1) await waitForClock(finishAt, boardSeenAt);
       const done = () => isFilled(cells[path[i]]) || !grid.isConnected;
       let tries = 0;
       do {
@@ -100,9 +117,10 @@
     const path = Zip.solve(board);
     if (!path) return console.warn("[Zip solver] No path found. The board may have been read wrong.", board);
     const solvedAt = performance.now();
-    const ok = await play(grid, path, board.cols);
+    const { finishAt = 1 } = await chrome.storage.local.get("finishAt");
+    const ok = await play(grid, path, board.cols, finishAt, started);
     const ms = (from, to) => `${Math.round(to - from)} ms`;
-    if (ok) console.log(`[Zip solver] Read and solved in ${ms(started, solvedAt)}, played in ${ms(solvedAt, performance.now())}.`);
+    if (ok) console.log(`[Zip solver] Read and solved in ${ms(started, solvedAt)}, played in ${ms(solvedAt, performance.now())}. Clock: ${clockSeconds() ?? "hidden"}.`);
     else console.warn("[Zip solver] The page stopped accepting moves.");
   }
 

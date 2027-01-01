@@ -10,6 +10,9 @@ A Chrome extension that solves LinkedIn's Zip puzzle as soon as the board appear
 
 The toolbar button turns the solver on and off. It starts on.
 
+LinkedIn counts whole seconds, and a time of 0 may not save. So the solver fills the board right away but
+holds the last move until the clock shows 1 second. Right-click the toolbar button to pick a longer time.
+
 **LinkedIn lets you play once a day, so turn it off on days you want to play yourself.**
 LinkedIn's rules also ban automation tools, so using this on your account is at your own risk.
 
