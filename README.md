@@ -18,7 +18,8 @@ Click the toolbar button for the list of games. Each has an on/off switch, and t
 Click a game's name for its settings:
 
 - **Solve when I open it** solves the board as soon as you open the game. It is the same switch as in the list.
-- **Finish in** sets the finish time, from 1 to 60 seconds. LinkedIn counts whole seconds and can't save a time of 0.
+- **Finish in** sets the finish time, from 1 to 60 seconds. It starts at 2, because LinkedIn refused to save some games
+  at 1. Pinpoint has no clock, so it starts at 1.
 - **Play daily at** plays the game once a day in a background tab, even if its switch is off. It starts off.
 - **Solve a board ahead of time** takes a board you type in. The answer is saved and played when that board appears.
 
