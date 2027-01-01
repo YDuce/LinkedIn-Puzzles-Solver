@@ -11,8 +11,10 @@
   const colOf = (cell) => cell % SIZE;
   const regionOf = (cell) => Math.floor(rowOf(cell) / 2) * 2 + Math.floor(colOf(cell) / 3);
 
-  // Always fills the cell with the fewest numbers left. On most boards that is a cell with one
-  // choice, so it rarely has to guess. Returns null if the board breaks the rules or can't be filled.
+  // Goes through the empty cells in order and tries each number that still fits, stepping back when none
+  // does. What each row, column and region has used is kept as bits, so finding what fits is one step.
+  // Smarter searches guess less but take longer to get going, and a page only solves one board:
+  // `node bench/mini-sudoku.js` compares them. Returns null if the board breaks the rules or can't be filled.
   function solve(board) {
     const filled = [...board];
     const rows = Array(SIZE).fill(0);
@@ -33,40 +35,27 @@
       regions[region] |= bit;
     }
 
-    const fill = (left) => {
-      if (left === 0) return true;
-      let best = 0;
-      let choices = 0;
-      let fewest = SIZE + 1;
-      for (let i = 0; i < left && fewest > 1; i++) {
-        const open = ALL & ~(rows[rowOf(empty[i])] | cols[colOf(empty[i])] | regions[regionOf(empty[i])]);
-        let count = 0;
-        for (let bits = open; bits; bits &= bits - 1) count++;
-        if (count === 0) return false;
-        if (count < fewest) [best, choices, fewest] = [i, open, count];
-      }
-      // Swap the cell to the end of the list, so the first `left - 1` are still empty.
-      const cell = empty[best];
-      empty[best] = empty[left - 1];
-      empty[left - 1] = cell;
-      const [row, col, region] = [rowOf(cell), colOf(cell), regionOf(cell)];
-      for (let bits = choices; bits; bits &= bits - 1) {
+    const fillFrom = (i) => {
+      if (i === empty.length) return true;
+      const cell = empty[i];
+      const row = rowOf(cell);
+      const col = colOf(cell);
+      const region = regionOf(cell);
+      for (let bits = ALL & ~(rows[row] | cols[col] | regions[region]); bits; bits &= bits - 1) {
         const bit = bits & -bits;
         rows[row] ^= bit;
         cols[col] ^= bit;
         regions[region] ^= bit;
         filled[cell] = 32 - Math.clz32(bit);
-        if (fill(left - 1)) return true;
+        if (fillFrom(i + 1)) return true;
         rows[row] ^= bit;
         cols[col] ^= bit;
         regions[region] ^= bit;
       }
-      empty[left - 1] = empty[best];
-      empty[best] = cell;
       return false;
     };
 
-    return fill(empty.length) ? filled : null;
+    return fillFrom(0) ? filled : null;
   }
 
   // Checks an answer against the rules without trusting the search.
