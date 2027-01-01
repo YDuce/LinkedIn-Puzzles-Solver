@@ -19,6 +19,9 @@ Click a game's name for its settings:
 - **Play daily at** plays the game once a day in a background tab, even if its switch is off. It starts off.
 - **Solve a board ahead of time** takes a board you type in. The answer is saved and played when that board appears.
 
+**Play all daily at**, under the list of games, sets one time for every game that is switched on. To leave a game
+out, click it and turn off its own **Play daily at**. Games that are due together play one after another.
+
 The daily game needs Chrome running and you signed in to LinkedIn. If Chrome is closed or the computer is asleep
 at that time, it plays when they are back. The tab closes when the game is done. If something goes wrong, the tab
 stays open and the settings say what happened.
