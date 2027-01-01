@@ -6,20 +6,25 @@
 // A solution is the list of cells in the order the path visits them.
 (() => {
   function buildNeighbours({ rows, cols, walls }) {
-    const blocked = new Set(walls.flatMap(([a, b]) => [`${a},${b}`, `${b},${a}`]));
-    return Array.from({ length: rows * cols }, (_, cell) => {
+    const size = rows * cols;
+    const blocked = new Set();
+    for (const [a, b] of walls) blocked.add(a * size + b).add(b * size + a);
+    const neighbours = [];
+    for (let cell = 0; cell < size; cell++) {
       const col = cell % cols;
       const around = [];
-      if (cell >= cols) around.push(cell - cols);
-      if (col < cols - 1) around.push(cell + 1);
-      if (cell < (rows - 1) * cols) around.push(cell + cols);
-      if (col > 0) around.push(cell - 1);
-      return around.filter((next) => !blocked.has(`${cell},${next}`));
-    });
+      if (cell >= cols && !blocked.has(cell * size + cell - cols)) around.push(cell - cols);
+      if (col < cols - 1 && !blocked.has(cell * size + cell + 1)) around.push(cell + 1);
+      if (cell < size - cols && !blocked.has(cell * size + cell + cols)) around.push(cell + cols);
+      if (col > 0 && !blocked.has(cell * size + cell - 1)) around.push(cell - 1);
+      neighbours.push(around);
+    }
+    return neighbours;
   }
 
   // Depth-first search: walk forward, and step back as soon as the board can no
   // longer be finished. The first full path is the answer, so nothing is compared.
+  // `node compare/zip.js` times this against other methods.
   function solve(board) {
     const { numbers } = board;
     const size = board.rows * board.cols;
@@ -29,59 +34,62 @@
     if (last < 2) return null;
 
     const neighbours = buildNeighbours(board);
+    const cellOf = Array.from({ length: last + 1 }, (_, number) => numbers.indexOf(number));
     const visited = new Uint8Array(size);
     const seen = new Uint32Array(size);
-    const stack = new Int32Array(size);
     const path = [start];
     let stamp = 0;
     visited[start] = 1;
 
-    const openExits = (cell) => {
-      let count = 0;
-      for (const next of neighbours[cell]) if (!visited[next]) count++;
-      return count;
-    };
+    // How many ways each empty cell has in or out: its empty neighbours, and the head if beside it.
+    // Every cell needs two. The end needs only one, so it starts with one extra.
+    const ways = Uint8Array.from(neighbours, (around) => around.length);
+    ways[end]++;
+    if (ways.some((count, cell) => count < 2 && cell !== start)) return null;
 
-    // Cells reachable from the head through empty cells. Numbers are walked into,
-    // and walked through only if `throughNumbers` is set.
-    const flood = (head, throughNumbers) => {
+    // Whether the next number can be reached without crossing a later one, and no empty cell is cut off.
+    const allReachable = (head, target) => {
       stamp++;
-      let top = 0;
       let count = 0;
-      stack[top++] = head;
-      seen[head] = stamp;
-      while (top) {
-        for (const next of neighbours[stack[--top]]) {
-          if (visited[next] || seen[next] === stamp) continue;
-          seen[next] = stamp;
-          count++;
-          if (throughNumbers || !numbers[next]) stack[top++] = next;
+      const numbered = [];
+      let stack = [head];
+      for (const stopAtNumbers of [true, false]) {
+        while (stack.length) {
+          for (const next of neighbours[stack.pop()]) {
+            if (visited[next] || seen[next] === stamp) continue;
+            seen[next] = stamp;
+            count++;
+            if (stopAtNumbers && numbers[next]) numbered.push(next);
+            else stack.push(next);
+          }
         }
+        if (seen[cellOf[target]] !== stamp) return false;
+        stack = numbered;
       }
-      return count;
-    };
-
-    const canStillFinish = (head, target) => {
-      // Every empty cell needs a way in and a way out. The end needs only a way in.
-      for (let cell = 0; cell < size; cell++) {
-        if (visited[cell]) continue;
-        const ways = openExits(cell) + (neighbours[cell].includes(head) ? 1 : 0);
-        if (ways < (cell === end ? 1 : 2)) return false;
-      }
-      // No empty cell may be cut off, and the next number must be reachable
-      // without crossing a later number.
-      if (flood(head, true) !== size - path.length) return false;
-      flood(head, false);
-      return seen[numbers.indexOf(target)] === stamp;
+      return count === size - path.length;
     };
 
     const walk = (head, target) => {
-      if (path.length === size) return head === end;
-      if (!canStillFinish(head, target)) return false;
-      const moves = neighbours[head]
-        .filter((next) => !visited[next] && (!numbers[next] || numbers[next] === target))
-        .filter((next) => next !== end || path.length === size - 1)
-        .sort((a, b) => openExits(a) - openExits(b));
+      if (path.length === size) return true;
+      let moves = [];
+      let mustVisit = -1; // a neighbour that is lost unless the path goes there now
+      for (const next of neighbours[head]) {
+        if (visited[next]) continue;
+        if (ways[next] === 2) {
+          if (mustVisit >= 0) return false;
+          mustVisit = next;
+        }
+        if (numbers[next] && numbers[next] !== target) continue;
+        if (next === end && path.length < size - 1) continue;
+        moves.push(next);
+      }
+      if (mustVisit >= 0) moves = moves.includes(mustVisit) ? [mustVisit] : [];
+      if (moves.length > 1) {
+        // Only a real choice is worth the slower check.
+        if (!allReachable(head, target)) return false;
+        moves.sort((a, b) => ways[a] - ways[b]);
+      }
+      for (const next of neighbours[head]) ways[next]--; // the head moves on
       for (const next of moves) {
         visited[next] = 1;
         path.push(next);
@@ -89,6 +97,7 @@
         path.pop();
         visited[next] = 0;
       }
+      for (const next of neighbours[head]) ways[next]++;
       return false;
     };
 
