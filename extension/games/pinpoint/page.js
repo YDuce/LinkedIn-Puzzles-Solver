@@ -39,16 +39,21 @@
 
   async function readBoard() {
     boardSeenAt = performance.now();
-    try {
-      let puzzle = await early;
-      // A page left open overnight may hold another day's answer, which would be wrong here. Ask again.
-      if (!puzzle || !(await fits(puzzle))) puzzle = await loadPuzzle(pageRequest() ?? KNOWN_REQUEST);
-      if (isShown(puzzle.solutions[0])) return null; // already solved
-      if (await fits(puzzle)) return puzzle;
-      console.warn("[Pinpoint solver] The clues on the page are not today's. Reload the page.");
-    } catch (error) {
-      console.warn("[Pinpoint solver] Could not get today's answer from LinkedIn.", error);
+    // LinkedIn can turn a request down for a moment, and a page left open overnight may hold another day's
+    // answer, which would be wrong here. So ask again before giving up.
+    let problem;
+    for (let tries = 0; tries < 4; tries++) {
+      if (tries > 1) await new Promise((resolve) => setTimeout(resolve, 1000));
+      try {
+        const puzzle = (tries === 0 && (await early)) || (await loadPuzzle(pageRequest() ?? KNOWN_REQUEST));
+        if (isShown(puzzle.solutions[0])) return null; // already solved
+        if (await fits(puzzle)) return puzzle;
+        problem = "The clues on the page are not today's. Reload the page.";
+      } catch (error) {
+        problem = error;
+      }
     }
+    console.warn("[Pinpoint solver] Could not get today's answer from LinkedIn.", problem);
     // A typed board can still fit the clues that are showing.
     const clues = [...document.querySelectorAll(".pinpoint__card--clue")].map((card) => card.textContent.trim());
     return { clues, solutions: [] };
