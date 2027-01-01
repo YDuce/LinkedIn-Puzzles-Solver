@@ -27,14 +27,10 @@
     else console.warn(`${label} The page stopped accepting moves.`);
   }
 
-  // Games share markup, so the address decides which one this is. A game's id is its name there:
-  // /games/zip/, or /games/view/mini-sudoku/desktop for a board inside a frame.
-  const isHere = (game) => location.pathname.split("/").includes(game.id);
-
   let dailyGame = null; // the game this tab was opened to play, if it is a daily tab
   const gamesOn = () => Games.ready().filter((game) => Games.isOn(game, stored) || game.id === dailyGame);
   const run = () => {
-    for (const game of gamesOn().filter(isHere)) solveOnPage(game).catch((error) => console.error(`[${game.name} solver]`, error));
+    for (const game of gamesOn().filter(PageTools.isAt)) solveOnPage(game).catch((error) => console.error(`[${game.name} solver]`, error));
   };
 
   // LinkedIn swaps pages without reloading, so keep watching for a board.

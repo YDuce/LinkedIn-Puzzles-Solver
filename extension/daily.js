@@ -1,8 +1,17 @@
 // Runs the page of a daily game, where nobody is there to click "Start game" or look at the result.
 (() => {
+  // Some games sit in a frame, with a button. The others have a link that adds ?skipStartScreen=true to
+  // the address. After that, LinkedIn puts it in its other links too, like "Reset", so then only the text tells.
   const startButton = () =>
-    document.querySelector('a[href*="skipStartScreen"]') ??
+    document.querySelector("#launch-footer-start-button") ??
+    (location.search.includes("skipStartScreen") ? null : document.querySelector('a[href*="skipStartScreen"]')) ??
     [...document.querySelectorAll("button, a")].find((el) => /^(start|play|resume)( game)?$/i.test(el.textContent.trim()));
+
+  // A game in a frame shows its results there, at the same address. The others go to a results page.
+  const inFrame = () => document.querySelector('[class*="pr-game-results"]') !== null;
+  const atResults = () => location.pathname.includes("/results") || inFrame();
+  const isGuest = () => location.pathname.includes("/guest") || document.querySelector('[class*="guest-streak"]') !== null;
+  const rest = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function clickStart() {
     // Until the page has finished loading, the start link leads to the wrong page. Blocking the
@@ -14,17 +23,16 @@
   }
 
   async function playDailyGame(game) {
-    const atResults = () => location.pathname.includes("/results");
     const giveUpAt = Date.now() + 120_000;
     while (!atResults() && Date.now() < giveUpAt) {
       if (!game.findBoard()) clickStart();
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await rest(1000);
     }
-    const signedOut = location.pathname.includes("/guest");
-    const result = signedOut ? "Not saved: sign in to LinkedIn." : atResults() ? "Solved." : "Did not finish.";
-    chrome.runtime.sendMessage({ result, finished: atResults() && !signedOut });
+    if (inFrame()) await rest(3000); // the results can show before LinkedIn has saved them
+    const result = !atResults() ? "Did not finish." : isGuest() ? "Not saved: sign in to LinkedIn." : "Solved.";
+    chrome.runtime.sendMessage({ result, finished: result === "Solved." });
   }
 
-  if (window !== top) return;
-  chrome.runtime.sendMessage({}).then((id) => id && playDailyGame(Games.all[id]));
+  // This runs in every frame, and only the one with the game finds a start button and results.
+  chrome.runtime.sendMessage({}).then((id) => id && PageTools.isAt(Games.all[id]) && playDailyGame(Games.all[id]));
 })();
