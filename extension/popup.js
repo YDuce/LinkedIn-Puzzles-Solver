@@ -114,7 +114,7 @@ function statusOfAll() {
     const nextPlay = Math.min(...daily.map((game) => stored[`${game.id}.nextPlay`] ?? Infinity));
     if (nextPlay < Infinity) lines.push(`Next game: ${describe(nextPlay)}`);
     if (daily.length && leftOut.length) lines.push(`Left out: ${names(leftOut)}`);
-    if (failed.length) lines.push(`Did not finish last time: ${names(failed)}`);
+    if (failed.length) lines.push(`Not saved last time: ${names(failed)}`);
     status.textContent = lines.join("\n");
   };
   showStatus();

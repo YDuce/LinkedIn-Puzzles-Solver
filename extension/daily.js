@@ -11,6 +11,7 @@
   const inFrame = () => document.querySelector('[class*="pr-game-results"]') !== null;
   const atResults = () => location.pathname.includes("/results") || inFrame();
   const isGuest = () => location.pathname.includes("/guest") || document.querySelector('[class*="guest-streak"]') !== null;
+  const NOT_SAVED = "LinkedIn did not save it. A longer finish time may help."; // it refuses times that are too short
   const rest = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function clickStart() {
@@ -22,21 +23,31 @@
     window.removeEventListener("click", blockLink);
   }
 
-  // On a first visit LinkedIn opens "How to play" over Crossclimb and only starts its clock once someone
-  // closes it, so the game would be saved with no time. This marks it as seen, as closing it does.
-  function skipHowToPlay(game) {
-    if (game.id === "crossclimb") localStorage["play:tutorial:crossclimb"] ??= "true";
-  }
+  // LinkedIn opens the results page only after it has saved the game. In a frame it notes each game it has
+  // saved here instead, with the time, so this game's notes change when it is saved. The notes look like
+  // play:urn:li:fsd_game:(member,7,507):isSavedToApi, where 7 is Mini Sudoku and 507 the puzzle.
+  const NUMBERS = { pinpoint: 1, crossclimb: 2, "mini-sudoku": 7 };
+  const savedGames = ({ id }) =>
+    JSON.stringify(Object.entries(localStorage).filter(([key]) => key.match(/,(\d+),\d+\):isSavedToApi$/)?.[1] === String(NUMBERS[id])).sort());
 
   async function playDailyGame(game) {
-    skipHowToPlay(game);
-    const giveUpAt = Date.now() + 120_000;
+    const savedBefore = savedGames(game);
+    let solvedAt = null;
+    document.addEventListener("puzzle-solver-daily-solved", () => (solvedAt = Date.now())); // from run.js
+    let giveUpAt = Date.now() + 120_000;
     while (!atResults() && Date.now() < giveUpAt) {
-      if (!game.findBoard()) clickStart();
+      if (solvedAt) giveUpAt = Math.min(giveUpAt, solvedAt + 60_000); // LinkedIn tries a few times to save
+      else if (!game.findBoard()) clickStart();
       await rest(1000);
     }
-    if (inFrame()) await rest(3000); // the results can show before LinkedIn has saved them
-    const result = !atResults() ? "Did not finish." : isGuest() ? "Not saved: sign in to LinkedIn." : "Solved.";
+    // The results can show in a frame before the game is saved. A game solved before today's visit has no new note.
+    const isSaved = () => !inFrame() || !solvedAt || savedGames(game) !== savedBefore;
+    for (let tries = 0; atResults() && !isSaved() && tries < 15; tries++) await rest(1000);
+
+    let result = "Solved.";
+    if (!atResults()) result = solvedAt ? NOT_SAVED : "Did not finish.";
+    else if (isGuest()) result = "Not saved: sign in to LinkedIn.";
+    else if (!isSaved()) result = NOT_SAVED;
     chrome.runtime.sendMessage({ result, finished: result === "Solved." });
   }
 
