@@ -15,3 +15,9 @@ for (const game of Object.values(games).filter((each) => each.solve || each.find
     }
   });
 }
+
+test("no game can be set to finish under 1 second", () => {
+  for (const finishAt of [0, -5, 0.5])
+    for (const game of Object.values(games).filter((each) => each.settings.includes(Games.finishAt)))
+      assert.strictEqual(Games.settingsOf(game, { [`${game.id}.finishAt`]: finishAt }).finishAt, 1, game.name);
+});

@@ -25,8 +25,14 @@
   // Everything is stored as "<game>.<key>", like "zip.on" and "zip.finishAt". Games start on.
   // "<game>.daily" is { on, time }. background.js adds "<game>.nextPlay" and "<game>.lastGame".
   const isOn = (game, stored) => stored[`${game.id}.on`] ?? true;
+  // Numbers are kept within their limits, so no game can be set to finish under 1 second.
   const settingsOf = (game, stored) =>
-    Object.fromEntries(game.settings.map(({ key, default: normal }) => [key, stored[`${game.id}.${key}`] ?? normal]));
+    Object.fromEntries(
+      game.settings.map(({ key, default: normal, min = -Infinity, max = Infinity, choices }) => {
+        const value = stored[`${game.id}.${key}`] ?? normal;
+        return [key, choices ? value : Math.min(max, Math.max(min, value))];
+      }),
+    );
 
   // Solves a board before it is seen on LinkedIn. The board is text, or a board object.
   // The answer is kept, and played when a board it fits appears.

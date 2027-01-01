@@ -53,7 +53,11 @@ function dailyRow(game, stored) {
   const { on, time } = stored[`${game.id}.daily`] ?? { on: false, time: "09:00" };
   const clock = make("input", { type: "time", required: true, value: time, ariaLabel: "Daily time" });
   const toggle = makeSwitch({ checked: on, ariaLabel: "Play daily" });
-  clock.onchange = toggle.onchange = () => clock.value && save(game, "daily", { on: toggle.checked, time: clock.value });
+  let lastTime = time; // used if the time is emptied, so the switch always works
+  clock.onchange = toggle.onchange = () => {
+    lastTime = clock.value ||= lastTime;
+    save(game, "daily", { on: toggle.checked, time: clock.value });
+  };
   return makeRow("Play daily at", clock, toggle);
 }
 
