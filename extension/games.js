@@ -1,0 +1,43 @@
+// The list of games. Each game adds itself here. games/README.md says what a game provides.
+// This loads in the page, the popup, the background worker and Node.
+(() => {
+  const all = {};
+
+  // A game's solver.js and page.js each add their own parts.
+  function add(id, parts) {
+    all[id] ??= { id, settings: [] };
+    Object.assign(all[id], parts);
+  }
+
+  // Games that can read and play a board. The rest are placeholders.
+  const ready = () => Object.values(all).filter((game) => game.findBoard);
+
+  // The lowest time a game may finish with. LinkedIn counts whole seconds and can't save a 0.
+  const finishAt = {
+    key: "finishAt",
+    label: "Finish at",
+    default: 1,
+    choices: [1, 2, 3, 5, 10].map((seconds) => [seconds, `${seconds} second${seconds === 1 ? "" : "s"}`]),
+  };
+
+  // Everything is stored as "<game>.<key>", like "zip.on" and "zip.finishAt". Games start on.
+  const isOn = (game, stored) => stored[`${game.id}.on`] ?? true;
+  const settingsOf = (game, stored) =>
+    Object.fromEntries(game.settings.map(({ key, default: normal }) => [key, stored[`${game.id}.${key}`] ?? normal]));
+
+  // Solves a board before it is seen on LinkedIn. The board is text, or a board object.
+  // The answer is kept, and played when a board it fits appears.
+  async function solveAhead(id, input) {
+    const game = all[id];
+    const board = typeof input === "string" ? game.parseBoard(input) : input;
+    const answer = await game.solve(board);
+    if (!answer) return null;
+    const key = `${id}.ahead`;
+    const { [key]: saved = [] } = await chrome.storage.local.get(key);
+    await chrome.storage.local.set({ [key]: [answer, ...saved].slice(0, 10) });
+    return game.formatAnswer(board, answer);
+  }
+  const savedAnswer = (game, board, stored) => stored[`${game.id}.ahead`]?.find((answer) => game.isSolved(board, answer));
+
+  globalThis.Games = { all, add, ready, finishAt, isOn, settingsOf, solveAhead, savedAnswer };
+})();

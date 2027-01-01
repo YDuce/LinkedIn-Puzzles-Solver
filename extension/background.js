@@ -1,29 +1,21 @@
-// The toolbar button turns the solver on and off.
+// Shows on the toolbar button whether any game is on.
+importScripts(...chrome.runtime.getManifest().content_scripts[0].js);
+
 async function showState() {
-  const { on = true } = await chrome.storage.local.get("on");
+  const stored = await chrome.storage.local.get();
+  const on = Games.ready().some((game) => Games.isOn(game, stored));
   await chrome.action.setBadgeText({ text: on ? "ON" : "OFF" });
   await chrome.action.setBadgeBackgroundColor({ color: on ? "#1a7f37" : "#6e7781" });
 }
 
-chrome.action.onClicked.addListener(async () => {
-  const { on = true } = await chrome.storage.local.get("on");
-  await chrome.storage.local.set({ on: !on });
-  await showState();
-});
-chrome.runtime.onInstalled.addListener(showState);
+// Before version 0.3 there was only Zip, and its settings had no game name in front.
+async function moveOldSettings() {
+  const { on, finishAt } = await chrome.storage.local.get(["on", "finishAt"]);
+  if (on !== undefined) await chrome.storage.local.set({ "zip.on": on });
+  if (finishAt !== undefined) await chrome.storage.local.set({ "zip.finishAt": finishAt });
+  await chrome.storage.local.remove(["on", "finishAt"]);
+}
 
-// Right-clicking the button picks the lowest time the game may finish with.
-chrome.runtime.onInstalled.addListener(async () => {
-  const { finishAt = 1 } = await chrome.storage.local.get("finishAt");
-  await chrome.contextMenus.removeAll();
-  for (const seconds of [1, 2, 3, 5, 10])
-    chrome.contextMenus.create({
-      id: String(seconds),
-      title: `Finish at ${seconds} second${seconds === 1 ? "" : "s"}`,
-      type: "radio",
-      checked: seconds === finishAt,
-      contexts: ["action"],
-    });
-});
-chrome.contextMenus.onClicked.addListener(({ menuItemId }) => chrome.storage.local.set({ finishAt: Number(menuItemId) }));
+chrome.runtime.onInstalled.addListener(() => moveOldSettings().then(showState));
 chrome.runtime.onStartup.addListener(showState);
+chrome.storage.onChanged.addListener(showState);

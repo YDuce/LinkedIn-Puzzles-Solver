@@ -109,6 +109,32 @@
     );
   }
 
-  globalThis.Zip = { solve, isSolved };
-  if (typeof module !== "undefined") module.exports = globalThis.Zip;
+  // Reads a board from text. Each cell is 3 characters wide, then "|" for a wall or a space.
+  // Between two rows of cells is a line with "---" under each cell that has a wall below it.
+  function parseBoard(text) {
+    const lines = text.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
+    const cellLines = lines.filter((_, i) => i % 2 === 0);
+    const rows = cellLines.length;
+    const cols = Math.max(...cellLines.map((line) => Math.ceil(line.trimEnd().length / 4)));
+    const numbers = [];
+    const walls = [];
+    for (let cell = 0; cell < rows * cols; cell++) {
+      const row = Math.floor(cell / cols);
+      const at = (cell % cols) * 4;
+      numbers.push(Number(cellLines[row].slice(at, at + 3).replace(".", "")));
+      if (cellLines[row][at + 3] === "|") walls.push([cell, cell + 1]);
+      if (lines[row * 2 + 1]?.slice(at, at + 3).includes("-")) walls.push([cell, cell + cols]);
+    }
+    return { rows, cols, numbers, walls };
+  }
+
+  // Shows each cell's step in the path.
+  function formatAnswer({ rows, cols }, path) {
+    const step = new Map(path.map((cell, i) => [cell, i + 1]));
+    return Array.from({ length: rows }, (_, row) =>
+      Array.from({ length: cols }, (_, col) => String(step.get(row * cols + col)).padStart(4)).join(""),
+    ).join("\n");
+  }
+
+  Games.add("zip", { name: "Zip", linkedInNumber: 6, settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer });
 })();
