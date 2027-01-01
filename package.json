@@ -1,0 +1,5 @@
+{
+  "name": "linkedin-puzzles-solver",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

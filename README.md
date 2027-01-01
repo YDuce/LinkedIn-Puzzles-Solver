@@ -1,0 +1,37 @@
+# LinkedIn Puzzles Solver
+
+A Chrome extension that solves LinkedIn's Zip puzzle as soon as the board appears.
+
+## Install
+
+1. Open `chrome://extensions` and turn on **Developer mode** (top right).
+2. Click **Load unpacked** and pick the `extension` folder.
+3. Open <https://www.linkedin.com/games/zip/>. The puzzle solves itself.
+
+The toolbar button turns the solver on and off. It starts on.
+
+**LinkedIn lets you play once a day, so turn it off on days you want to play yourself.**
+LinkedIn's rules also ban automation tools, so using this on your account is at your own risk.
+
+## How it works
+
+- `extension/page.js` reads the numbers and walls from the page, then plays the answer with arrow keys.
+- `extension/solver.js` holds the rules and the search. It walks forward one cell at a time and steps back
+  when an empty cell has no way in or out, when part of the board is cut off, or when the next number
+  can't be reached. It stops at the first full path.
+- `extension/background.js` runs the on/off button.
+
+## Solve a board without the browser
+
+```
+node solve.js boards/654.txt
+```
+
+Each cell is 3 characters wide. `.` is an empty cell, `|` is a wall to the right, and `---` on the line
+below is a wall underneath. `boards/654.txt` is a real LinkedIn board to copy from.
+
+## Test
+
+```
+npm test
+```
