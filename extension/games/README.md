@@ -1,0 +1,57 @@
+# How a game plugs in
+
+Each game is a folder here with two files. Both call `Games.add("<id>", { ... })`, and the parts are joined.
+The manifest already lists both files for Mini Sudoku, Patches, Pinpoint, Sumbreak, Tango, Wend and Zip, so those
+games only change their own folder. For any other file or game, add it to the first list in `manifest.json`.
+A game shows up in the popup, with its switch and settings, once it has `findBoard`. `zip` is the example.
+
+Loading a file must only define things. Don't touch `document`, `chrome` or `PageTools` outside a function,
+because the same files also load in the popup, the background worker and Node. Wrap each file in `(() => { ... })()`.
+
+The id is the game's name in its LinkedIn address, like `zip` in `/games/zip/`. A game only runs at its own
+address, including inside a frame such as `/games/view/mini-sudoku/desktop`, so it never sees another game's board.
+
+You choose what a board and an answer look like. Both must be plain JSON data, because answers are saved.
+
+## solver.js: the rules, no page
+
+- `name`: shown in the popup, like `"Zip"`.
+- `settings`: a list, drawn by the popup. Each is a number, `{ key, label, default, min, max, unit }`, or a list
+  to pick from, `{ key, label, default, choices: [[value, text], ...] }`. Use the ready-made `Games.finishAt` for
+  the lowest finish time. The keys `on`, `ahead`, `daily`, `nextPlay` and `lastGame` are taken.
+- `solve(board)`: returns the answer, or `null` if there is none. It may return a promise.
+- `isSolved(board, answer)`: checks the answer against the rules without trusting `solve`. It must return
+  `false`, not fail, for an answer to a different board, because that is how a saved answer is matched.
+- `parseBoard(text)`: turns a typed board into the same board that `readBoard` gives.
+- `formatAnswer(board, answer)`: the answer as text.
+- `linkedInNumber`: optional. LinkedIn's number for the game, from the `play:gameState:(member,6,654)` key in
+  the page's `localStorage` (6 is Zip). With it, a game stuck at 0 seconds is cleared. Leave it out unless you saw it.
+
+## page.js: reading and playing
+
+- `findBoard()`: returns the board's element, or `null` if this game's board is not on the page or not
+  ready. It runs on every page change, so keep it to a quick `querySelector`. Each element is solved once.
+- `readBoard(element)`: returns the board, or `null` if it is already solved. It may return a promise.
+- `play(element, board, answer, settings)`: makes the moves. Returns a promise of `true`, or `false` if the
+  page stopped accepting them. `settings` holds the chosen values, like `{ finishAt: 1 }`. Before the last move,
+  `await PageTools.waitForClock(settings.finishAt)`, because LinkedIn can't save a time of 0. If the game's clock
+  can be missing from the page, also pass the `performance.now()` from when the game started.
+
+`PageTools` (in `page-tools.js`) has `waitFor(check, ms)`, `press(element, key, keyCode)`, `click(element)`,
+`clockSeconds()` and `waitForClock(seconds, startedAt)`. Don't write your own loop that checks nonstop: it holds
+back LinkedIn's clock, and the game is saved with a shorter time than it took.
+
+## The daily game
+
+Every game gets "Play daily at" in the popup, with nothing to add. `background.js` opens the game's address in a
+background tab, and `daily.js` clicks "Start game" until `findBoard` finds a board, then waits for the results page.
+
+## Solving a board ahead
+
+`Games.solveAhead("<id>", board)` takes text or a board object, solves it and saves the answer. When a board
+that answer fits appears on LinkedIn, it is played without solving again. The popup's board box calls this.
+It works in the popup and the extension's page scripts. In Node, use `node solve.js <id> <file>`.
+
+## Tests and boards
+
+Put tests in `test/<id>.test.js`, starting from `require("../load.js")["<id>"]`, and real boards in `boards/<id>/`.

@@ -1,0 +1,61 @@
+// Watches the page for the board of any game that is on, then solves and plays it.
+(() => {
+  const handled = new WeakSet();
+  let stored = {}; // a copy of the saved settings, so a board never waits for them
+
+  async function solveOnPage(game) {
+    const element = game.findBoard();
+    if (!element || handled.has(element)) return;
+    handled.add(element);
+
+    const started = performance.now();
+    const label = `[${game.name} solver ${chrome.runtime.getManifest().version}]`;
+    const board = await game.readBoard(element);
+    if (!board) return; // already solved
+    const answer = Games.savedAnswer(game, board, stored) ?? (await game.solve(board));
+    if (!answer) return console.warn(`${label} No answer found. The board may have been read wrong.`, board);
+    const solvedAt = performance.now();
+    const settings = Games.settingsOf(game, stored);
+    const ok = await game.play(element, board, answer, settings);
+    const ms = (from, to) => `${Math.round(to - from)} ms`;
+    if (ok)
+      console.log(
+        `${label} Read and solved in ${ms(started, solvedAt)}. Finished after ${ms(started, performance.now())}. ` +
+          `Game clock: ${PageTools.clockSeconds() ?? "missing"}.`,
+        settings,
+      );
+    else console.warn(`${label} The page stopped accepting moves.`);
+  }
+
+  // Games share markup, so the address decides which one this is. A game's id is its name there:
+  // /games/zip/, or /games/view/mini-sudoku/desktop for a board inside a frame.
+  const isHere = (game) => location.pathname.split("/").includes(game.id);
+
+  let dailyGame = null; // the game this tab was opened to play, if it is a daily tab
+  const gamesOn = () => Games.ready().filter((game) => Games.isOn(game, stored) || game.id === dailyGame);
+  const run = () => {
+    for (const game of gamesOn().filter(isHere)) solveOnPage(game).catch((error) => console.error(`[${game.name} solver]`, error));
+  };
+
+  // LinkedIn swaps pages without reloading, so keep watching for a board.
+  const watcher = new MutationObserver(run);
+  function start() {
+    watcher.disconnect();
+    if (!gamesOn().length) return;
+    watcher.observe(document, { childList: true, subtree: true });
+    run();
+  }
+
+  chrome.storage.local.get().then((saved) => {
+    stored = saved;
+    start();
+  });
+  chrome.runtime.sendMessage({}).then((id) => {
+    dailyGame = id;
+    if (id) start();
+  });
+  chrome.storage.onChanged.addListener((changes) => {
+    for (const [key, { newValue }] of Object.entries(changes)) stored[key] = newValue;
+    start();
+  });
+})();

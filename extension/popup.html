@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>LinkedIn Puzzles Solver</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --text: light-dark(#1f1f1f, #ededed);
+      --muted: light-dark(#666, #a3a3a3);
+      --line: light-dark(#d0d0d0, #555);
+      --field: light-dark(#fff, #2b2b2b);
+      --page: light-dark(#fafafa, #1f1f1f);
+      --accent: #d9480f;
+    }
+    body { width: 264px; margin: 0; padding: 6px 14px 10px; background: var(--page); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
+    .row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+    .row > :first-child { flex: 1; }
+    .row + .row { border-top: 1px solid light-dark(#e8e8e8, #333); }
+
+    .stepper, input[type="time"] { box-sizing: border-box; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: inherit; }
+    .stepper { display: flex; overflow: hidden; }
+    .stepper input { width: 30px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; text-align: center; appearance: textfield; }
+    .stepper input::-webkit-inner-spin-button { display: none; }
+    .stepper div { display: grid; border-left: 1px solid var(--line); }
+    .stepper button { display: grid; place-items: center; width: 20px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+    .stepper button::before { content: ""; width: 8px; height: 5px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+    .stepper .down::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+    .stepper button:hover { background: light-dark(#eee, #3a3a3a); color: inherit; }
+    .stepper button + button { border-top: 1px solid var(--line); }
+    input[type="time"] { padding: 0 6px; font: inherit; }
+
+    .switch { appearance: none; width: 34px; height: 20px; margin: 0; border-radius: 10px; background: light-dark(#8a8a8a, #6a6a6a); cursor: pointer; transition: background 0.15s; }
+    .switch::before { content: ""; display: block; width: 16px; height: 16px; margin: 2px; border-radius: 50%; background: #fff; transition: translate 0.15s; }
+    .switch:checked { background: var(--accent); }
+    .switch:checked::before { translate: 14px; }
+    .stepper:focus-within, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .stepper input:focus-visible { outline: 0; }
+
+    .game, .back { display: flex; align-items: center; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .game:hover, .back:hover { color: var(--accent); }
+    .game::after, .back::before { content: ""; width: 5px; height: 5px; margin: 0 8px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+    .back { font-weight: 600; }
+    .back::before { margin-left: 2px; rotate: -135deg; }
+
+    .status, details { color: var(--muted); font-size: 12px; }
+    .status { white-space: pre-line; }
+    .status:not(:empty) { padding: 2px 0 6px; }
+    summary { padding: 4px 0; cursor: pointer; }
+    select, textarea, .action { border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--text); }
+    select { height: 28px; font: inherit; }
+    textarea { box-sizing: border-box; width: 100%; height: 130px; margin: 4px 0; font: 12px monospace; white-space: pre; }
+    .action { padding: 4px 10px; font: inherit; cursor: pointer; }
+    pre { overflow: auto; margin: 8px 0 0; }
+  </style>
+  <body></body>
+  <script src="popup.js"></script>
+</html>
