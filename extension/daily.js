@@ -24,11 +24,14 @@
   }
 
   // LinkedIn opens the results page only after it has saved the game. In a frame it notes each game it has
-  // saved here instead, with the time, so the notes change when this game is saved.
-  const savedGames = () => JSON.stringify(Object.entries(localStorage).filter(([key]) => key.endsWith(":isSavedToApi")).sort());
+  // saved here instead, with the time, so this game's notes change when it is saved. The notes look like
+  // play:urn:li:fsd_game:(member,7,507):isSavedToApi, where 7 is Mini Sudoku and 507 the puzzle.
+  const NUMBERS = { pinpoint: 1, crossclimb: 2, "mini-sudoku": 7 };
+  const savedGames = ({ id }) =>
+    JSON.stringify(Object.entries(localStorage).filter(([key]) => key.match(/,(\d+),\d+\):isSavedToApi$/)?.[1] === String(NUMBERS[id])).sort());
 
   async function playDailyGame(game) {
-    const savedBefore = savedGames();
+    const savedBefore = savedGames(game);
     let solvedAt = null;
     document.addEventListener("puzzle-solver-daily-solved", () => (solvedAt = Date.now())); // from run.js
     let giveUpAt = Date.now() + 120_000;
@@ -38,7 +41,7 @@
       await rest(1000);
     }
     // The results can show in a frame before the game is saved. A game solved before today's visit has no new note.
-    const isSaved = () => !inFrame() || !solvedAt || savedGames() !== savedBefore;
+    const isSaved = () => !inFrame() || !solvedAt || savedGames(game) !== savedBefore;
     for (let tries = 0; atResults() && !isSaved() && tries < 15; tries++) await rest(1000);
 
     let result = "Solved.";
