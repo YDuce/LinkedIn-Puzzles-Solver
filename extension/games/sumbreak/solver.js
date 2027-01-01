@@ -46,57 +46,105 @@
   // If a wildcard could make a number smaller that no longer holds, so every merge is tried.
   function solve(board) {
     const neighbours = buildNeighbours(board);
-    const tiles = [...board.tiles];
+    const size = board.tiles.length;
+    const smallestFirst = board.tiles.every(grows);
     const merges = [];
     const deadEnds = new Set();
-    let left = tiles.filter((tile) => tile !== null).length;
 
-    // Tiles can't cross empty cells, so all of them must stay in one group.
-    const inOneGroup = () => {
-      const start = tiles.findIndex((tile) => tile !== null);
-      const seen = new Set([start]);
-      for (const cell of seen) for (const next of neighbours[cell]) if (tiles[next] !== null) seen.add(next);
-      return seen.size === left;
+    // Each tile is a kind and a value, in plain number lists, which is about twice as fast as the tiles themselves.
+    const [EMPTY, NUMBER, ADD, TIMES] = [0, 1, 2, 3];
+    const kinds = new Uint8Array(size);
+    const values = new Float64Array(size);
+    board.tiles.forEach((tile, cell) => {
+      if (tile === null) return;
+      kinds[cell] = isNumber(tile) ? NUMBER : tile[0] === "+" ? ADD : TIMES;
+      values[cell] = isNumber(tile) ? tile : amountOf(tile);
+    });
+    let left = board.tiles.filter((tile) => tile !== null).length;
+
+    // What the number in `cell` makes with the tile beside it, or 0 if they can't merge.
+    const made = (cell, next) => {
+      if (kinds[next] === EMPTY) return 0;
+      if (kinds[next] === NUMBER) return values[cell] === values[next] ? values[cell] * 2 : 0;
+      return Math.max(0, kinds[next] === ADD ? values[cell] + values[next] : values[cell] * values[next]);
     };
 
-    const partnersOf = (cell) => neighbours[cell].filter((next) => merge(tiles[cell], tiles[next]) !== null);
+    // Tiles can't cross empty cells, so all of them must stay in one group.
+    const seen = new Uint8Array(size);
+    const stack = new Uint8Array(size);
+    const inOneGroup = () => {
+      seen.fill(0);
+      const start = kinds.findIndex((kind) => kind !== EMPTY);
+      let top = 0;
+      let count = 1;
+      stack[top++] = start;
+      seen[start] = 1;
+      while (top) {
+        for (const next of neighbours[stack[--top]]) {
+          if (seen[next] || kinds[next] === EMPTY) continue;
+          seen[next] = 1;
+          stack[top++] = next;
+          count++;
+        }
+      }
+      return count === left;
+    };
 
-    // The [cell, partner] pairs worth trying next.
-    const pairsToTry = () => {
-      const numbers = tiles.flatMap((tile, cell) => (isNumber(tile) ? [cell] : []));
-      const pairsOf = (cell) => partnersOf(cell).map((partner) => [cell, partner]);
-      if (!tiles.every(grows)) return numbers.flatMap(pairsOf);
-      const smallest = Math.min(...numbers.map((cell) => tiles[cell]));
-      return numbers
-        .filter((cell) => tiles[cell] === smallest)
-        .map(pairsOf)
-        .reduce((best, pairs) => (pairs.length < best.length ? pairs : best));
+    // The smallest number with the fewest merges, or -1 if one of the smallest has none.
+    const pickCell = () => {
+      let smallest = Infinity;
+      for (let cell = 0; cell < size; cell++) if (kinds[cell] === NUMBER && values[cell] < smallest) smallest = values[cell];
+      let best = -1;
+      let fewest = Infinity;
+      for (let cell = 0; cell < size; cell++) {
+        if (kinds[cell] !== NUMBER || values[cell] !== smallest) continue;
+        let count = 0;
+        for (const next of neighbours[cell]) if (made(cell, next)) count++;
+        if (!count) return -1;
+        if (count < fewest) [best, fewest] = [cell, count];
+      }
+      return best;
+    };
+
+    const tryMerge = (from, to, result) => {
+      const [fromKind, fromValue, toKind, toValue] = [kinds[from], values[from], kinds[to], values[to]];
+      kinds[from] = EMPTY;
+      values[from] = 0;
+      kinds[to] = NUMBER;
+      values[to] = result;
+      left--;
+      merges.push([from, to]);
+      if (search()) return true;
+      merges.pop();
+      left++;
+      kinds[from] = fromKind;
+      values[from] = fromValue;
+      kinds[to] = toKind;
+      values[to] = toValue;
+      return false;
+    };
+
+    const tryCell = (cell) => {
+      for (const next of neighbours[cell]) {
+        const result = made(cell, next);
+        if (result && (tryMerge(cell, next, result) || tryMerge(next, cell, result))) return true;
+      }
+      return false;
     };
 
     const search = () => {
-      if (left === 1) return tiles.some(isNumber);
-      const key = tiles.join();
+      if (left === 1) return kinds.includes(NUMBER);
+      if (!inOneGroup()) return false;
+      const cells = smallestFirst ? [pickCell()] : [...kinds.keys()].filter((cell) => kinds[cell] === NUMBER);
+      if (cells[0] === -1) return false;
+      const key = `${values.join()} ${kinds.join("")}`;
       if (deadEnds.has(key)) return false;
-      if (inOneGroup() && tiles.some(isNumber)) {
-        for (const [cell, partner] of pairsToTry()) {
-          for (const [from, to] of [[cell, partner], [partner, cell]]) {
-            const before = [tiles[from], tiles[to]];
-            tiles[to] = merge(...before);
-            tiles[from] = null;
-            left--;
-            merges.push([from, to]);
-            if (search()) return true;
-            merges.pop();
-            left++;
-            [tiles[from], tiles[to]] = before;
-          }
-        }
-      }
+      if (cells.some(tryCell)) return true;
       deadEnds.add(key);
       return false;
     };
 
-    return search() ? merges : null;
+    return left && search() ? merges : null;
   }
 
   // Plays the merges by the rules without trusting the search.
