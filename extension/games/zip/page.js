@@ -1,4 +1,4 @@
-// Reads the Zip board off the LinkedIn page and plays the answer with arrow keys.
+// Reads the Zip board off the LinkedIn page and plays the answer with mouse clicks.
 //
 // LinkedIn's class names are scrambled and change, so this only relies on
 // data-trail-grid, data-cell-idx, data-cell-content and the thick wall borders.
@@ -46,15 +46,28 @@
       PageTools.click(cells[path[0]]); // clicking number 1 clears any path that was already drawn
       if (!(await PageTools.waitFor(() => filledCount() === 1, 1000))) return false;
     }
-    for (let i = 1; i < path.length; i++) {
-      if (i === path.length - 1) await PageTools.waitForClock(finishAt);
-      const done = () => isFilled(cells[path[i]]) || !grid.isConnected;
-      let tries = 0;
-      do {
+    // Clicking a cell in line with the end of the path draws the whole straight line to it.
+    const turnsAt = (i) => i === path.length - 1 || path[i + 1] - path[i] !== path[i] - path[i - 1];
+    const isDrawn = (i) => isFilled(cells[path[i]]) || !grid.isConnected;
+    let clicksWork = true;
+    for (let from = 0, to = 1; to < path.length; to++) {
+      if (!turnsAt(to)) continue;
+      if (to === path.length - 1) await PageTools.waitForClock(finishAt);
+      if (clicksWork) {
+        PageTools.click(cells[path[to]]);
+        await null; // the page normally redraws in this moment, which skips a slower wait
+        clicksWork = await PageTools.waitFor(() => isDrawn(to), 100);
+      }
+      // If a click did nothing, draw the rest cell by cell with arrow keys.
+      for (let i = from + 1; i <= to && !clicksWork; i++) {
         // The page ignores keys until it has finished loading, so try again if nothing moved.
-        if (tries++ === 20) return false;
-        move(grid, path[i - 1], path[i], cols);
-      } while (!(await PageTools.waitFor(done, 100)));
+        for (let tries = 0; !isDrawn(i); tries++) {
+          if (tries === 20) return false;
+          move(grid, path[i - 1], path[i], cols);
+          await PageTools.waitFor(() => isDrawn(i), 100);
+        }
+      }
+      from = to;
     }
     return true;
   }
