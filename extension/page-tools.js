@@ -46,7 +46,11 @@
 
   // LinkedIn counts whole seconds and can't save a time of 0, so a game's last move waits for its
   // clock. If the clock is ever missing, this gives up after 5 extra seconds and finishes.
-  const waitForClock = (seconds) => waitFor(() => clockSeconds() >= seconds, (seconds + 5) * 1000);
+  // It rests 10 ms between checks, because checking nonstop can hold back LinkedIn's clock.
+  async function waitForClock(seconds) {
+    const end = performance.now() + (seconds + 5) * 1000;
+    while (!(clockSeconds() >= seconds) && performance.now() < end) await new Promise((resolve) => setTimeout(resolve, 10));
+  }
 
   globalThis.PageTools = { waitFor, press, click, clockSeconds, waitForClock };
 })();
