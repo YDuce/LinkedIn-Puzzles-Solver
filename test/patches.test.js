@@ -3,42 +3,8 @@ const assert = require("node:assert");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { solve, isSolved, parseBoard } = require("../load.js").patches;
-
-// Repeatable random numbers, so a failure can be run again.
-function randomFrom(seed) {
-  return () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 2 ** 32;
-  };
-}
-
-// Makes a board that is known to have an answer: cut the grid in two again and again, then put
-// a clue somewhere in each piece. `numbered` is the share of clues that show their number.
-function makeBoard(size, numbered, random) {
-  const between = (low, high) => low + Math.floor(random() * (high - low + 1));
-  const clues = [];
-  const cut = (top, left, height, width) => {
-    const area = height * width;
-    const cuts = [];
-    for (let h = 1; h < height; h++) if (h * width > 1 && (height - h) * width > 1) cuts.push([h, width]);
-    for (let w = 1; w < width; w++) if (height * w > 1 && height * (width - w) > 1) cuts.push([height, w]);
-    if (cuts.length && (area > 8 || (area > 3 && random() < 0.4))) {
-      const [h, w] = cuts[between(0, cuts.length - 1)];
-      cut(top, left, h, w);
-      if (h < height) cut(top + h, left, height - h, width);
-      else cut(top, left + w, height, width - w);
-      return;
-    }
-    const exact = height === width ? "square" : width > height ? "wide" : "tall";
-    clues.push({
-      cell: between(top, top + height - 1) * size + between(left, left + width - 1),
-      shape: random() < 0.5 ? exact : "any",
-      area: random() < numbered ? area : 0,
-    });
-  };
-  cut(0, 0, size, size);
-  return { rows: size, cols: size, clues };
-}
+const { methods } = require("../bench/patches.js");
+const { makeBoard, randomFrom } = require("./patches-boards.js");
 
 test("solves the real LinkedIn board, Patches 289", () => {
   const board = parseBoard(readFileSync(join(__dirname, "../boards/patches/289.txt"), "utf8"));
@@ -108,4 +74,16 @@ for (const size of [5, 6, 7, 8, 10]) {
       t.diagnostic(`middle ${times[100].toFixed(2)} ms, slowest ${times.at(-1).toFixed(1)} ms`);
     });
   }
+}
+
+// The methods in bench/patches.js are only worth timing if each one gets a right answer.
+for (const [name, method] of Object.entries(methods)) {
+  test(`${name} solves the same boards`, () => {
+    const random = randomFrom(1);
+    for (let i = 0; i < 50; i++) {
+      const board = makeBoard(6, [1, 0.4, 0][i % 3], random);
+      assert.ok(isSolved(board, method(board)), JSON.stringify(board));
+    }
+    assert.strictEqual(method(parseBoard("3a .\n. .")), null);
+  });
 }
