@@ -45,7 +45,7 @@ back LinkedIn's clock, and the game is saved with a shorter time than it took.
 ## The daily game
 
 Every game gets "Play daily at" in the popup, with nothing to add. `background.js` opens the game's address in a
-background tab, one game at a time. `daily.js` runs in the page and its frames. It clicks "Start game" until
+window of its own, one game at a time. `daily.js` runs in the page and its frames. It clicks "Start game" until
 `findBoard` finds a board, then waits for the results. So `findBoard` must return `null` on the start screen,
 unless `play` presses the start button itself, as Mini Sudoku does.
 

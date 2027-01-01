@@ -1,5 +1,5 @@
-// Chrome doesn't draw a tab you are not looking at, so requestAnimationFrame does nothing there. After some
-// games LinkedIn waits for it before it opens the results, so a daily game in a background tab was solved
+// Chrome doesn't draw a tab that can't be seen, so requestAnimationFrame does nothing there. After some
+// games LinkedIn waits for it before it opens the results, so a daily game in a covered window was solved
 // but never finished. Once run.js says a daily game is solved, this runs those steps on a timer instead.
 // It waits until then because Chrome also limits how long a background tab may work on timers, and doing
 // this during the game slows the game down. Other tabs, and tabs you are looking at, work as always.

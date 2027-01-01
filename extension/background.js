@@ -1,4 +1,4 @@
-// Shows on the toolbar button whether any game is on, and plays games once a day in background tabs.
+// Shows on the toolbar button whether any game is on, and plays games once a day in their own window.
 importScripts(...chrome.runtime.getManifest().content_scripts[0].js);
 
 async function showState() {
@@ -57,16 +57,21 @@ const playNextGame = () =>
 const GIVE_UP = "give up"; // the alarm for a page that never reports back, for example without internet
 const GIVE_UP_MINUTES = 3; // longer than daily.js waits
 
+// Daily games share a window of their own, which opens without taking the keyboard. Chrome slows down a tab
+// that can't be seen, and a game in one took seconds longer than the time that was picked.
 async function openGame(id) {
   const url = `https://www.linkedin.com/games/${id}/`;
+  const { dailyWindow } = await chrome.storage.session.get("dailyWindow");
   let tab;
   try {
-    tab = await chrome.tabs.create({ url, active: false });
+    // Opening the tab in front right away would pull the window in front of what you are doing.
+    tab = await chrome.tabs.create({ url, windowId: dailyWindow ?? chrome.windows.WINDOW_ID_NONE, active: false });
+    await chrome.tabs.update(tab.id, { active: true });
   } catch {
-    // Chrome is running without a window.
-    [tab] = (await chrome.windows.create({ url, focused: false })).tabs;
+    // There is no daily window yet, or it was closed.
+    [tab] = (await chrome.windows.create({ url, focused: false, width: 1000, height: 850 })).tabs;
   }
-  await chrome.storage.session.set({ [tab.id]: id, playing: tab.id });
+  await chrome.storage.session.set({ [tab.id]: id, playing: tab.id, dailyWindow: tab.windowId });
   await chrome.alarms.create(GIVE_UP, { delayInMinutes: GIVE_UP_MINUTES });
   await chrome.storage.local.set({ [`${id}.lastGame`]: { at: Date.now(), result: "Did not finish." } });
 }
@@ -93,8 +98,8 @@ chrome.runtime.onMessage.addListener((message, { tab }, reply) => {
     if (!id || !message.result) return;
     await chrome.storage.session.remove(key);
     await chrome.storage.local.set({ [`${id}.lastGame`]: { at: Date.now(), result: message.result } });
+    await gameIsOver(tab.id); // opens the next game first, so the window stays open between games
     if (message.finished) await chrome.tabs.remove(tab.id);
-    await gameIsOver(tab.id);
   })();
   return true; // the reply comes later
 });
@@ -109,7 +114,7 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 async function reachOpenTabs() {
   const { content_scripts, host_permissions } = chrome.runtime.getManifest();
   // Two parts only help from the start of a page. Clearing leftover games later could disturb a game in
-  // progress, and background-tab.js is for the new tabs that daily games open.
+  // progress, and background-tab.js is for the tabs that daily games open.
   const fromStart = ["clear-stuck-game.js", "background-tab.js"];
   const parts = content_scripts.filter(({ js }) => !js.some((file) => fromStart.includes(file)));
   const needsCopy = () => location.origin === "https://www.linkedin.com" && !globalThis.Games;

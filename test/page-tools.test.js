@@ -46,3 +46,14 @@ test("a missing clock ends the wait after 5 extra seconds", async (t) => {
   await page.pass(1);
   assert.ok(page.done);
 });
+
+test("time the page was frozen is not counted, because LinkedIn doesn't count it either", async () => {
+  const document = { hidden: false, querySelector: () => null, addEventListener() {}, removeEventListener() {} };
+  const context = { document, performance, setTimeout, clearTimeout, setInterval, clearInterval, location: { pathname: "/" } };
+  vm.runInNewContext(readFileSync(join(__dirname, "../extension/page-tools.js"), "utf8"), context);
+  const started = performance.now();
+  const waitUntil = context.PageTools.startClock();
+  while (performance.now() - started < 1200); // the page freezes
+  await waitUntil(2);
+  assert.ok(performance.now() - started > 2600, `finished after ${Math.round(performance.now() - started)} ms`);
+});
