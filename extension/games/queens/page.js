@@ -26,25 +26,26 @@
       if (!answer.includes(i)) return hasQueen(cells[i]) ? 1 : 0; // crosses can stay
       return hasQueen(cells[i]) ? 0 : hasCross(cells[i]) ? 1 : 2;
     };
-    // Clicks all the given cells at once, until none needs more than `left` clicks. The page has to
-    // redraw a cell before its next click counts.
-    const clickDown = async (list, left) => {
+    // Clicks a cell until it needs no more than `left` clicks. Of several clicks made before the page
+    // redraws, it only counts the last one, even on different cells. So each click waits for its redraw.
+    const clickDown = async (i, left) => {
       for (let tries = 0; tries < 20; tries++) {
-        const todo = list.filter((i) => clicksLeft(i) > left);
-        if (!todo.length || !grid.isConnected) return true;
-        const before = todo.map(clicksLeft);
-        todo.forEach((i) => click(cells[i]));
+        const before = clicksLeft(i);
+        if (before <= left || !grid.isConnected) return true;
+        click(cells[i]);
+        await null; // the page normally redraws in this moment, which skips a slower wait
         // The page ignores clicks until it has finished loading, so go round again if nothing changed.
-        await PageTools.waitFor(() => todo.every((i, n) => clicksLeft(i) !== before[n]) || !grid.isConnected, 100);
+        await PageTools.waitFor(() => clicksLeft(i) !== before || !grid.isConnected, 100);
       }
       return false;
     };
 
     const wrong = [...cells.keys()].filter(clicksLeft);
     const last = wrong.pop();
-    if (!(await clickDown([...wrong, last], 1)) || !(await clickDown(wrong, 0))) return false;
+    for (const i of wrong) if (!(await clickDown(i, 0))) return false;
+    if (!(await clickDown(last, 1))) return false;
     await PageTools.waitForClock(finishAt);
-    return clickDown([last], 0);
+    return clickDown(last, 0);
   }
 
   Games.add("queens", { findBoard: () => document.querySelector("#queens-game-board [data-trail-grid]"), readBoard, play });

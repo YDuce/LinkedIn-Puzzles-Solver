@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
-const { solve, isSolved, parseBoard } = require("../load.js").queens;
+const { solve, isSolved, parseBoard, play } = require("../load.js").queens;
 
 // Repeatable random numbers, so a failure can be run again.
 function randomFrom(seed) {
@@ -135,3 +135,30 @@ for (const [size, count] of [[7, 100], [8, 100], [9, 100], [10, 50], [11, 10]]) 
     t.diagnostic(`middle ${times[count / 2].toFixed(3)} ms, slowest ${times.at(-1).toFixed(2)} ms`);
   });
 }
+
+// Stands in for LinkedIn's page, which redraws just after a click and counts only the last click before that.
+test("plays one click per redraw, clears wrong queens, and holds the last click", async (t) => {
+  const answer = [0, 13, 19, 30, 34, 44, 49, 63];
+  let now = Array(64).fill("empty");
+  for (const cell of [1, 20, 63]) now[cell] = "queen-svg";
+  for (const cell of [2, 13]) now[cell] = "cross-svg";
+  let clicks = 0;
+  let clicksAtWait = 0;
+  const cells = now.map((_, i) => ({
+    querySelector: (selector) => (selector.includes(now[i]) ? {} : null),
+    dispatchEvent({ type }) {
+      if (type !== "mouseup") return;
+      clicks++;
+      const next = { empty: "cross-svg", "cross-svg": "queen-svg", "queen-svg": "empty" }[now[i]];
+      const redrawn = now.with(i, next);
+      queueMicrotask(() => (now = redrawn));
+    },
+  }));
+  globalThis.MouseEvent = class { constructor(type) { this.type = type; } };
+  globalThis.PageTools = { waitFor: async (check) => check(), waitForClock: async () => (clicksAtWait = clicks) };
+  t.after(() => { delete globalThis.MouseEvent; delete globalThis.PageTools; });
+  assert.ok(await play({ isConnected: true, querySelectorAll: () => cells }, null, answer, { finishAt: 1 }));
+  assert.deepStrictEqual([...now.keys()].filter((i) => now[i] === "queen-svg"), answer);
+  assert.strictEqual(clicks, 15, "one click for each change");
+  assert.strictEqual(clicksAtWait, 14);
+});
