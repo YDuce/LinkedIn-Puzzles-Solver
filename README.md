@@ -1,7 +1,7 @@
 # LinkedIn Puzzles Solver
 
-A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Zip works today.
-Mini Sudoku, Patches, Sumbreak, Tango and Wend have a place in it but are not built yet.
+A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Zip and Mini Sudoku work today.
+Patches, Sumbreak, Tango and Wend have a place in it but are not built yet.
 
 ## Install
 
@@ -33,6 +33,9 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 Zip's search walks forward one cell at a time and steps back when an empty cell has no way in or out, when
 part of the board is cut off, or when the next number can't be reached. It stops at the first full path.
 
+Mini Sudoku's search always fills the cell with the fewest numbers left. The board is on the page before you press
+"Solve now", so it is solved first, then the solver presses the button and fills every cell but the last at once.
+
 ## Solve a board without the browser
 
 ```
@@ -41,6 +44,8 @@ node solve.js zip boards/zip/654.txt
 
 In a Zip board each cell is 3 characters wide. `.` is an empty cell, `|` is a wall to the right, and `---` on
 the line below is a wall underneath. `boards/zip/654.txt` is a real LinkedIn board to copy from.
+
+A Mini Sudoku board is 36 cells in order, with `.` for an empty cell, like `boards/mini-sudoku/507.txt`.
 
 ## Test
 
