@@ -41,6 +41,13 @@
       "world": "MAIN"
     },
     {
+      "matches": ["https://www.linkedin.com/games/*"],
+      "js": ["background-tab.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
       "matches": ["https://www.linkedin.com/*"],
       "js": ["clear-stuck-game.js"],
       "run_at": "document_start"
