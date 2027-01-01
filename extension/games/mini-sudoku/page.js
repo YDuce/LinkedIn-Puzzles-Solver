@@ -40,8 +40,8 @@
 
   async function play(grid, board, answer, { finishAt }) {
     document.querySelector(START)?.click();
-    const startedAt = performance.now();
     if (!(await PageTools.waitFor(() => document.querySelector(BUTTONS), 5000))) return false;
+    const waitUntil = PageTools.startClock(); // the clock is only on the page with "Show clock" on
     const cells = cellsOf(grid);
     const isRight = (cell) => numberIn(cells[cell]) === answer[cell];
     const fill = async (list) => {
@@ -58,7 +58,7 @@
     const empty = [...answer.keys()].filter((cell) => !isRight(cell));
     const last = empty.pop();
     if (!(await fill(empty))) return false;
-    await PageTools.waitForClock(finishAt, startedAt); // the clock is only on the page with "Show clock" on
+    await waitUntil(finishAt);
     return fill([last]);
   }
 

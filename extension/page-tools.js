@@ -10,6 +10,8 @@
       };
       port2.postMessage(null);
     });
+  const rest = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
   // Checks nonstop for 50 ms, as most reactions are that quick, then every 10 ms. Checking nonstop
   // for longer holds back LinkedIn's clock, and the game is then saved with a shorter time.
   async function waitFor(check, ms) {
@@ -17,7 +19,7 @@
     while (!check()) {
       const waited = performance.now() - start;
       if (waited > ms) return false;
-      await (waited < 50 ? nextTurn() : new Promise((resolve) => setTimeout(resolve, 10)));
+      await (waited < 50 ? nextTurn() : rest(10));
     }
     return true;
   }
@@ -48,29 +50,45 @@
   }
 
   // LinkedIn counts whole seconds and can't save a time of 0, so a game's last move waits for its
-  // clock. Without a clock this counts from `startedAt` (from performance.now()), plus a margin for
-  // a late tick. With neither, it gives up after 5 extra seconds and finishes.
-  const LATE_TICK = 250; // milliseconds
-  function waitForClock(seconds, startedAt = Infinity) {
-    const passed = () => clockSeconds() ?? (performance.now() - startedAt - LATE_TICK) / 1000;
+  // clock. If the clock is ever missing, this gives up after 5 extra seconds and finishes.
+  // It reacts to the page changing, because Chrome slows down timers in a background tab.
+  function waitForClock(seconds) {
     return new Promise((resolve) => {
       const check = () => {
-        if (passed() >= seconds) stop();
+        if (clockSeconds() >= seconds) stop();
       };
       const stop = () => {
         observer.disconnect();
-        clearInterval(timer);
         clearTimeout(giveUp);
         resolve();
       };
-      // Chrome slows timers down in background tabs, so this also checks when the page changes.
       const observer = new MutationObserver(check);
       observer.observe(document, { childList: true, subtree: true, characterData: true });
-      const timer = setInterval(check, 10);
       const giveUp = setTimeout(stop, (seconds + 5) * 1000);
       check();
     });
   }
 
-  globalThis.PageTools = { waitFor, press, click, clockSeconds, waitForClock };
+  // For games whose clock can be missing from the page. Call it when the game starts, then call what
+  // it returns before the last move. LinkedIn counts with a timer, not by the time passed, so this runs
+  // the same kind of timer, started just after LinkedIn's. If the page is busy, both run late together.
+  function startClock() {
+    let ticks = 0;
+    let timer;
+    const go = () => (timer ??= setInterval(() => ticks++, 1000));
+    const stop = () => (timer = clearInterval(timer));
+    // LinkedIn's timer stops when you switch to another tab. In a tab opened in the background it runs.
+    const onSwitch = () => (document.hidden ? stop() : go());
+    document.addEventListener("visibilitychange", onSwitch);
+    go();
+    return async function waitUntil(seconds) {
+      while (clockSeconds() === null && ticks < seconds) await rest(10);
+      document.removeEventListener("visibilitychange", onSwitch);
+      stop();
+      if (clockSeconds() === null) await rest(50); // let LinkedIn's count go first
+      else await waitForClock(seconds);
+    };
+  }
+
+  globalThis.PageTools = { waitFor, press, click, clockSeconds, waitForClock, startClock };
 })();

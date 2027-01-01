@@ -97,7 +97,7 @@
   }
 
   async function play(grid, board, answer, { finishAt }) {
-    const started = performance.now();
+    const waitUntil = PageTools.startClock(); // LinkedIn's clock is often not on the page
     for (const row of middleOf(grid)) if (!(await answerRow(row, board))) return false;
 
     // Either way up is right, so keep a ladder that is already in order.
@@ -115,8 +115,7 @@
     type(top, ladder[0]);
     type(bottom, ladder.at(-1), 0, -1);
     // LinkedIn takes a second to unlock these rows, so 1 second costs nothing extra.
-    // Its clock is often not on the page, so then this counts from when the board appeared.
-    await PageTools.waitForClock(finishAt, started);
+    await waitUntil(finishAt);
     type(bottom, ladder.at(-1), -1);
     return PageTools.waitFor(() => !grid.isConnected || ends().every((row) => /--correct\b/.test(row.className)), 2000);
   }
