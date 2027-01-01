@@ -16,7 +16,7 @@ Click the toolbar button, then a game's name.
 
 - **Solve when I open it**: on or off.
 - **Finish in**: 1 to 60 seconds. Signed in, LinkedIn won't save a 1, so most start at 2.
-- **Play daily at**: plays once a day in a background tab, even if the switch above is off.
+- **Play daily at**: plays once a day in its own window, even if the switch above is off. Covering that window makes the games slower.
 - **Solve a board ahead of time**: type in a board, and its answer is played when that board appears.
 
 **Play all daily at**, under the list of games, sets one time for every game that is on.

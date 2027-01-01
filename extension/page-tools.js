@@ -78,20 +78,25 @@
     });
   }
 
-  // For games whose clock can be missing from the page. Call it when the game starts, then call what
-  // it returns before the last move. LinkedIn counts with a timer, not by the time passed, so this runs
-  // the same kind of timer, started just after LinkedIn's. If the page is busy, both run late together.
+  // For games whose clock can be missing from the page. Call it when the game starts, then call what it
+  // returns before the last move. LinkedIn counts in steps of half a second, and starts each step after the
+  // last one is done. So time the page was frozen is never counted, and this has to lose it too.
   function startClock() {
-    let ticks = 0;
+    let counted = 0;
     let timer;
-    const go = () => (timer ??= setInterval(() => ticks++, 1000));
-    const stop = () => (timer = clearInterval(timer));
+    const go = () => (timer ??= setTimeout(step, 500));
+    const stop = () => (timer = clearTimeout(timer));
+    const step = () => {
+      counted += 0.5;
+      stop();
+      go();
+    };
     // LinkedIn's timer stops when you switch to another tab. In a tab opened in the background it runs.
     const onSwitch = () => (document.hidden ? stop() : go());
     document.addEventListener("visibilitychange", onSwitch);
     go();
     return async function waitUntil(seconds) {
-      while (clockSeconds() === null && ticks < seconds) await rest(10);
+      while (clockSeconds() === null && counted < seconds) await rest(10);
       document.removeEventListener("visibilitychange", onSwitch);
       stop();
       if (clockSeconds() === null) await rest(50); // let LinkedIn's count go first
