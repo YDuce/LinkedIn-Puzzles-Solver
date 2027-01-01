@@ -1,6 +1,6 @@
 # LinkedIn Puzzles Solver
 
-A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Zip works today.
+A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Zip and Pinpoint work today.
 Mini Sudoku, Patches, Sumbreak, Tango and Wend have a place in it but are not built yet.
 
 ## Install
@@ -32,6 +32,11 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 
 Zip's search walks forward one cell at a time and steps back when an empty cell has no way in or out, when
 part of the board is cut off, or when the next number can't be reached. It stops at the first full path.
+
+Pinpoint has nothing to search. LinkedIn sends the accepted answers to the browser along with the clues, so the
+solver asks LinkedIn for today's game the same way the page does, and types the first answer. It uses no other
+site. If LinkedIn ever stops sending the answers, you can type a board into Pinpoint's settings: the clues, one
+per line, then `Answer: Things you can throw`.
 
 ## Solve a board without the browser
 

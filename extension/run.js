@@ -10,7 +10,7 @@
 
     const started = performance.now();
     const label = `[${game.name} solver ${chrome.runtime.getManifest().version}]`;
-    const board = game.readBoard(element);
+    const board = await game.readBoard(element);
     if (!board) return; // already solved
     const answer = Games.savedAnswer(game, board, stored) ?? (await game.solve(board));
     if (!answer) return console.warn(`${label} No answer found. The board may have been read wrong.`, board);
