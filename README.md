@@ -33,8 +33,9 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 Zip's search walks forward one cell at a time and steps back when an empty cell has no way in or out, when
 part of the board is cut off, or when the next number can't be reached. It stops at the first full path.
 
-Tango's search compares every filling a row or column can still have (there are only 14 to start with) and
-fills each cell that is the same in all of them. When that runs dry it tries the fillings of one line in turn.
+Tango's search goes row by row. Each row takes one of the 14 legal fillings that fits its symbols and signs,
+and it steps back when a filling breaks a rule with the rows above. `node compare/tango.js` times it against
+three other ways on the same boards.
 
 ## Solve a board without the browser
 

@@ -10,103 +10,60 @@
   const SUN = 1;
   const MOON = 2;
 
-  // Every way to fill a line with as many suns as moons and never three alike together.
-  // A filling is a number whose bits are the suns. A line of 6 has only 14.
-  const fillings = new Map();
-  function fillingsOf(length) {
-    if (!fillings.has(length)) {
-      const all = [];
-      for (let suns = 0; suns < 1 << length; suns++) {
-        let count = 0;
-        let fits = true;
-        for (let i = 0; i < length; i++) {
-          count += (suns >> i) & 1;
-          const three = (suns >> i) & 7;
-          if (i + 2 < length && (three === 0 || three === 7)) fits = false;
-        }
-        if (fits && count * 2 === length) all.push(suns);
-      }
-      fillings.set(length, all);
+  // Goes row by row. Each row takes a whole filling that fits its given cells and signs, and is
+  // checked against the rows above. A row of 6 has only 14 legal fillings, so few are ever tried.
+  // A filling is a number whose bits are the suns. compare/tango.js times this against other ways.
+  function solve({ rows, cols, cells, equal, cross }) {
+    const full = (1 << cols) - 1;
+    const fits = [];
+    for (let suns = 0; suns <= full; suns++) {
+      let count = 0;
+      for (let i = 0; i < cols; i++) count += (suns >> i) & 1;
+      const moons = ~suns & full;
+      if (count * 2 === cols && !(suns & (suns >> 1) & (suns >> 2)) && !(moons & (moons >> 1) & (moons >> 2))) fits.push(suns);
     }
-    return fillings.get(length);
-  }
-
-  // Each row and column, with the fillings its signs allow.
-  function buildLines({ rows, cols, equal, cross }) {
-    const lines = [];
-    for (let row = 0; row < rows; row++) lines.push(Array.from({ length: cols }, (_, col) => row * cols + col));
-    for (let col = 0; col < cols; col++) lines.push(Array.from({ length: rows }, (_, row) => row * cols + col));
-    const signs = [...equal.map((pair) => [...pair, 0]), ...cross.map((pair) => [...pair, 1])];
-    return lines.map((cells) => {
-      const inLine = signs
-        .map(([a, b, differ]) => [cells.indexOf(a), cells.indexOf(b), differ])
-        .filter(([a, b]) => a >= 0 && b >= 0);
-      const options = fillingsOf(cells.length).filter((suns) =>
-        inLine.every(([a, b, differ]) => (((suns >> a) ^ (suns >> b)) & 1) === differ),
-      );
-      return { cells, options };
+    // Per row: cells that must be suns or moons, and signs to the right and to the row above.
+    const need = Array.from({ length: rows }, () => ({ sun: 0, moon: 0, same: 0, differ: 0, sameUp: 0, differUp: 0 }));
+    cells.forEach((value, cell) => {
+      if (value) need[(cell / cols) | 0][value === SUN ? "sun" : "moon"] |= 1 << cell % cols;
     });
-  }
-
-  // Compares the fillings that still fit each line. A cell that is the same in all of them is
-  // known, which narrows the line crossing it. Most boards are finished by this alone. If it
-  // runs dry, it tries each filling of the line with the fewest left.
-  function solve(board) {
-    const { rows, cols } = board;
-    const lines = buildLines(board);
-    const everyLine = lines.map((_, i) => i);
-
-    const fitting = ({ cells, options }, filled) => {
-      let suns = 0;
-      let moons = 0;
-      for (let i = 0; i < cells.length; i++) {
-        if (filled[cells[i]] === SUN) suns |= 1 << i;
-        else if (filled[cells[i]] === MOON) moons |= 1 << i;
+    for (const [pairs, name] of [[equal, "same"], [cross, "differ"]])
+      for (const [a, b] of pairs) {
+        const [low, high] = a < b ? [a, b] : [b, a];
+        if (high - low === 1) need[(low / cols) | 0][name] |= 1 << low % cols;
+        else need[(high / cols) | 0][`${name}Up`] |= 1 << high % cols;
       }
-      return options.filter((option) => (option & suns) === suns && (option & moons) === 0);
+    const options = need.map(({ sun, moon, same, differ }) =>
+      fits.filter((suns) => {
+        const change = suns ^ (suns >> 1);
+        return (suns & sun) === sun && !(suns & moon) && !(change & same) && (change & differ) === differ;
+      }),
+    );
+    const chosen = Array(rows).fill(0);
+    const counts = Array(cols).fill(0);
+    const half = rows / 2;
+    const place = (row) => {
+      if (row === rows) return true;
+      const { sameUp, differUp } = need[row];
+      const up = row ? chosen[row - 1] : 0;
+      const upTwo = row > 1 ? chosen[row - 2] : ~up;
+      for (const suns of options[row]) {
+        const change = suns ^ up;
+        if (change & sameUp || (change & differUp) !== differUp) continue;
+        if (suns & up & upTwo || ~suns & ~up & ~upTwo & full) continue;
+        let ok = true;
+        for (let i = 0; i < cols; i++) {
+          counts[i] += (suns >> i) & 1;
+          if (counts[i] > half || row + 1 - counts[i] > half) ok = false;
+        }
+        chosen[row] = suns;
+        if (ok && place(row + 1)) return true;
+        for (let i = 0; i < cols; i++) counts[i] -= (suns >> i) & 1;
+      }
+      return false;
     };
-
-    // Fills in everything that is certain. Returns false if the rules can't be met.
-    const fillCertain = (filled, todo) => {
-      const waiting = new Set(todo);
-      for (const index of waiting) {
-        waiting.delete(index);
-        const line = lines[index];
-        const options = fitting(line, filled);
-        if (!options.length) return false;
-        const alwaysSun = options.reduce((a, b) => a & b);
-        const everSun = options.reduce((a, b) => a | b);
-        line.cells.forEach((cell, i) => {
-          if (filled[cell] !== EMPTY) return;
-          if ((alwaysSun >> i) & 1) filled[cell] = SUN;
-          else if (!((everSun >> i) & 1)) filled[cell] = MOON;
-          else return;
-          waiting.add(index < rows ? rows + (cell % cols) : Math.floor(cell / cols));
-        });
-      }
-      return true;
-    };
-
-    const search = (filled, todo) => {
-      if (!fillCertain(filled, todo)) return null;
-      let best = -1;
-      let bestOptions = null;
-      for (const index of everyLine) {
-        if (!lines[index].cells.some((cell) => filled[cell] === EMPTY)) continue;
-        const options = fitting(lines[index], filled);
-        if (!bestOptions || options.length < bestOptions.length) [best, bestOptions] = [index, options];
-      }
-      if (!bestOptions) return filled;
-      for (const option of bestOptions) {
-        const next = [...filled];
-        lines[best].cells.forEach((cell, i) => (next[cell] = (option >> i) & 1 ? SUN : MOON));
-        const answer = search(next, everyLine);
-        if (answer) return answer;
-      }
-      return null;
-    };
-
-    return search([...board.cells], everyLine);
+    if (!place(0)) return null;
+    return cells.map((_, cell) => ((chosen[(cell / cols) | 0] >> cell % cols) & 1 ? SUN : MOON));
   }
 
   // Checks an answer against the rules without trusting the search.
@@ -127,8 +84,9 @@
     );
   }
 
-  // Reads a board from text. Each cell is 3 characters wide: S is a sun, M is a moon, "." is empty. The 4th character is the
-  // sign to its right, "=" or "x". Between two rows of cells is a line with the sign under each cell.
+  // Reads a board from text. Each cell is 3 characters wide: S is a sun, M is a moon, "." is empty.
+  // The 4th character is the sign to its right, "=" or "x". Between two rows of cells is a line with
+  // the sign under each cell.
   function parseBoard(text) {
     const lines = text.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
     const cellLines = lines.filter((_, i) => i % 2 === 0);
