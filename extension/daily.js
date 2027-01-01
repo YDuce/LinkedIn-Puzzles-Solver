@@ -28,7 +28,7 @@
   // play:urn:li:fsd_game:(member,7,507):isSavedToApi, where 7 is Mini Sudoku and 507 the puzzle.
   const NUMBERS = { pinpoint: 1, crossclimb: 2, "mini-sudoku": 7 };
   const savedGames = ({ id }) =>
-    JSON.stringify(Object.entries(localStorage).filter(([key]) => key.match(/,(\d+),\d+\):isSavedToApi$/)?.[1] === String(NUMBERS[id])).sort());
+    JSON.stringify(Object.entries(localStorage).filter(([key]) => key.match(/,(\d+),-?\d+\):isSavedToApi$/)?.[1] === String(NUMBERS[id])).sort());
 
   async function playDailyGame(game) {
     const savedBefore = savedGames(game);
