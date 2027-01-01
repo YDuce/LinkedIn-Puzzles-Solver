@@ -4,59 +4,34 @@
 //   regions: the number of each cell's color, left to right, top to bottom. Colors count from 0.
 // A solution is the cell of each queen, from the top row down.
 (() => {
-  // Each row keeps its open cells as the bits of one number, so placing a queen rules out cells
-  // in a whole row with one step.
+  // Places one color's queen at a time, and steps back when a color has no cell left. Small colors
+  // go first: they have few choices, and each queen rules out most of what the big ones have.
   function solve({ size, regions }) {
-    const everyColumn = (1 << size) - 1;
-    const shapes = Array.from({ length: size }, () => new Int32Array(size)); // shapes[region][row]
-    regions.forEach((region, cell) => (shapes[region][Math.floor(cell / size)] |= 1 << (cell % size)));
-    const queens = Array(size).fill(-1); // the bit of each row's queen
+    const colors = Array.from({ length: size }, () => []);
+    regions.forEach((region, cell) => colors[region].push(cell));
+    colors.sort((a, b) => a.length - b.length);
 
-    // Every row, column and color without a queen needs a cell it can still have one in.
-    // Returns the row with the fewest open cells, or -1 if something has none left.
-    const tightestRow = (open, regionsLeft) => {
-      let best = -1;
-      let fewest = Infinity;
-      let columns = 0;
-      for (let row = 0; row < size; row++) {
-        if (queens[row] !== -1) {
-          columns |= queens[row];
-          continue;
-        }
-        columns |= open[row];
-        let count = 0;
-        for (let bits = open[row]; bits; bits &= bits - 1) count++;
-        if (count < fewest) [best, fewest] = [row, count];
-      }
-      if (!fewest || columns !== everyColumn) return -1;
-      const hasRoom = (region) => shapes[region].some((shape, row) => shape & open[row]);
-      return regionsLeft.every(hasRoom) ? best : -1;
-    };
+    const EMPTY = -9; // far enough from every column to touch none
+    const columns = Array(size + 2).fill(EMPTY); // each row's queen, with a spare row above and below
+    const taken = Array(size).fill(false); // columns that have a queen
 
-    // Goes to the row with the fewest choices first, and steps back as soon as nothing fits.
-    const search = (open, regionsLeft) => {
-      if (!regionsLeft.length) return true;
-      const row = tightestRow(open, regionsLeft);
-      if (row === -1) return false;
-      for (let bits = open[row]; bits; bits &= bits - 1) {
-        const queen = bits & -bits;
-        const region = regionsLeft.find((each) => shapes[each][row] & queen);
-        const next = open.map((columns, other) => columns & ~queen & ~shapes[region][other]);
-        next[row] = 0;
-        // Only the rows right above and below can touch it.
-        const touching = (queen << 1) | (queen >> 1);
-        if (row > 0) next[row - 1] &= ~touching;
-        if (row < size - 1) next[row + 1] &= ~touching;
-        queens[row] = queen;
-        if (search(next, regionsLeft.filter((each) => each !== region))) return true;
-        queens[row] = -1;
+    const place = (next) => {
+      if (next === size) return true;
+      for (const cell of colors[next]) {
+        const row = Math.floor(cell / size) + 1;
+        const col = cell % size;
+        if (taken[col] || columns[row] !== EMPTY) continue;
+        if (Math.abs(columns[row - 1] - col) < 2 || Math.abs(columns[row + 1] - col) < 2) continue;
+        columns[row] = col;
+        taken[col] = true;
+        if (place(next + 1)) return true;
+        columns[row] = EMPTY;
+        taken[col] = false;
       }
       return false;
     };
 
-    const everyRegion = Array.from({ length: size }, (_, region) => region);
-    if (!search(Array(size).fill(everyColumn), everyRegion)) return null;
-    return queens.map((queen, row) => row * size + Math.log2(queen));
+    return place(0) ? columns.slice(1, -1).map((col, row) => row * size + col) : null;
   }
 
   // Checks an answer against the rules without trusting the search.

@@ -35,10 +35,12 @@ You choose what a board and an answer look like. Both must be plain JSON data, b
 - `play(element, board, answer, settings)`: makes the moves. Returns a promise of `true`, or `false` if the
   page stopped accepting them. `settings` holds the chosen values, like `{ finishAt: 1 }`. Before the last move,
   `await PageTools.waitForClock(settings.finishAt)`, because LinkedIn can't save a time of 0. If the game's clock
-  can be missing from the page, also pass the `performance.now()` from when the game started.
+  can be missing from the page, call `const waitUntil = PageTools.startClock()` when the game starts, and
+  `await waitUntil(settings.finishAt)` before the last move instead. Don't measure the time passed: LinkedIn
+  counts timer ticks, which run late on a busy page, and the game could be saved as 0.
 
 `PageTools` (in `page-tools.js`) has `waitFor(check, ms)`, `press(element, key, keyCode)`, `click(element)`,
-`clockSeconds()` and `waitForClock(seconds, startedAt)`. Don't write your own loop that checks nonstop: it holds
+`clockSeconds()`, `waitForClock(seconds)` and `startClock()`. Don't write your own loop that checks nonstop: it holds
 back LinkedIn's clock, and the game is saved with a shorter time than it took.
 
 ## The daily game

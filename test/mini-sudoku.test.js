@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { solve, isSolved, parseBoard, formatAnswer } = require("../load.js")["mini-sudoku"];
+const { methods } = require("../bench/mini-sudoku.js");
 
 // Repeatable random numbers, so a failure can be run again.
 function randomFrom(seed) {
@@ -72,6 +73,14 @@ test("solves 300 random boards with as few numbers as possible", (t) => {
   }
   times.sort((a, b) => a - b);
   t.diagnostic(`middle ${times[150].toFixed(3)} ms, slowest ${times.at(-1).toFixed(2)} ms`);
+});
+
+test("every other solving method gives the same answers", () => {
+  const random = randomFrom(7);
+  for (let i = 0; i < 50; i++) {
+    const { board, answer } = makeBoard(random);
+    for (const [name, method] of Object.entries(methods)) assert.deepStrictEqual(method(board), answer, name);
+  }
 });
 
 test("says so when there is no solution", () => {
