@@ -37,5 +37,8 @@
       "js": ["page-tools.js", "run.js", "daily.js"],
       "all_frames": true
     }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["games/wend/words.txt"], "matches": ["https://www.linkedin.com/*"], "use_dynamic_url": true }
   ]
 }
