@@ -7,7 +7,6 @@
   const PRINTED = "sudoku-cell-prefilled"; // the numbers the puzzle starts with
   const START = "#launch-footer-start-button";
   const BUTTONS = "button[data-number]"; // on the page once the game has started
-  const MARGIN = 50; // milliseconds to let LinkedIn's count go first
 
   const cellsOf = (grid) => [...grid.querySelectorAll("[data-cell-idx]")];
   // Pencilled notes are not an answer, so a cell with notes counts as empty.
@@ -39,32 +38,10 @@
     if (notes?.querySelector('[class*="text--active"]')) notes.click();
   }
 
-  // LinkedIn counts seconds with a timer, and "Show clock" is off by default here, which takes the count off
-  // the page. So this runs the same kind of timer, started just after LinkedIn's. If the page is busy, both
-  // run late together. PageTools.waitForClock measures the time passed instead, and on a busy page that
-  // finished with a time of 0.
-  function startClock() {
-    let ticks = 0;
-    let timer;
-    const go = () => (timer ??= setInterval(() => ticks++, 1000));
-    const stop = () => (timer = clearInterval(timer));
-    // LinkedIn's timer stops when you switch to another tab. In a tab opened in the background it runs.
-    const onSwitch = () => (document.hidden ? stop() : go());
-    document.addEventListener("visibilitychange", onSwitch);
-    go();
-    return async function waitUntil(seconds) {
-      while ((PageTools.clockSeconds() ?? ticks) < seconds) await rest(10);
-      document.removeEventListener("visibilitychange", onSwitch);
-      stop();
-      await rest(MARGIN);
-    };
-  }
-  const rest = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
   async function play(grid, board, answer, { finishAt }) {
     document.querySelector(START)?.click();
     if (!(await PageTools.waitFor(() => document.querySelector(BUTTONS), 5000))) return false;
-    const waitUntil = startClock();
+    const waitUntil = PageTools.startClock(); // the clock is only on the page with "Show clock" on
     const cells = cellsOf(grid);
     const isRight = (cell) => numberIn(cells[cell]) === answer[cell];
     const fill = async (list) => {
