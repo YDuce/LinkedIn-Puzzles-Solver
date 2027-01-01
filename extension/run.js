@@ -33,7 +33,9 @@
           `Game clock: ${PageTools.clockSeconds() ?? "missing"}.`,
         settings,
       );
-    else console.warn(`${label} The page stopped accepting moves.`);
+    else return console.warn(`${label} The page stopped accepting moves.`);
+    // LinkedIn takes a moment to end the game, and a key pressed before that could still change the board.
+    await PageTools.waitFor(() => !element.isConnected, 2000);
   }
 
   // Games share markup, so the address decides which one this is. A game's id is its name there:

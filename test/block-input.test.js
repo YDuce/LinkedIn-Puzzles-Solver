@@ -6,9 +6,9 @@ const path = require("node:path");
 
 // Just enough of a page to load the script in. `send` returns what happened to an event.
 function makePage() {
-  class Node {
-    constructor(parent = null) {
-      Object.assign(this, { parent, isConnected: true });
+  class Element {
+    constructor(parent = null, isTextBox = false) {
+      Object.assign(this, { parent, isConnected: true, matches: () => isTextBox });
     }
     contains(node) {
       for (; node; node = node.parent) if (node === this) return true;
@@ -18,11 +18,11 @@ function makePage() {
       return this.parent;
     }
   }
-  const body = new Node();
-  const game = new Node(body); // <main>
+  const body = new Element();
+  const game = new Element(body); // <main>
   const listeners = {};
   const window = { addEventListener: (type, listener) => (listeners[type] = listener) };
-  const page = { window, Node, document: { body, documentElement: new Node() }, setTimeout, clearTimeout };
+  const page = { window, Element, document: { body, documentElement: new Element() }, setTimeout, clearTimeout };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../extension/block-input.js"), "utf8"), page);
   const send = (type, target, more = {}) => {
     const done = { reached: true, prevented: false };
@@ -36,7 +36,7 @@ function makePage() {
     });
     return done;
   };
-  return { block: page.blockInput, board: new Node(game), beside: new Node(body), body, send };
+  return { block: page.blockInput, board: new Element(game), beside: new Element(body), searchBox: new Element(body, true), body, send };
 }
 const passed = { reached: true, prevented: false };
 const blocked = { reached: false, prevented: true };
@@ -53,11 +53,13 @@ test("real input on the game is blocked only while it is being solved", () => {
 });
 
 test("the solver's own events, the rest of the page and browser shortcuts still work", () => {
-  const { block, board, beside, send } = makePage();
+  const { block, board, beside, searchBox, send } = makePage();
   const release = block(board, 10);
   assert.deepStrictEqual(send("mousedown", board, { isTrusted: false }), passed);
-  assert.deepStrictEqual(send("click", beside), passed);
-  assert.deepStrictEqual(send("keydown", beside), passed);
+  for (const type of ["pointerdown", "mousedown", "click"]) assert.deepStrictEqual(send(type, beside), passed, type);
+  assert.deepStrictEqual(send("keydown", searchBox), passed);
+  assert.deepStrictEqual(send("keydown", beside), blocked); // Mini Sudoku takes keys whatever is selected
+  assert.deepStrictEqual(send("mousemove", beside), { reached: false, prevented: false }); // it would end a drag in Wend
   assert.strictEqual(send("keydown", board, { key: "r", ctrlKey: true }).prevented, false);
   assert.strictEqual(send("keydown", board, { key: "F5" }).prevented, false);
   release();
