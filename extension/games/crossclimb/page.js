@@ -40,16 +40,29 @@
 
   const puzzles = new WeakMap(); // the grid's puzzle, so the page is searched once
 
-  // The words normally come before the board. Say so if they never do, as nothing else would show why it isn't solved.
-  const waiting = new WeakSet();
-  function warnLater(grid) {
-    if (!waiting.has(grid)) {
-      waiting.add(grid);
-      setTimeout(() => {
-        if (grid.isConnected && !puzzles.has(grid)) console.warn("[Crossclimb solver] LinkedIn's words for this board are not on the page.");
-      }, 3000);
+  // LinkedIn's own request for today's game. The end of the address changes when LinkedIn updates the
+  // site, so use the one this page sent. The copy here is from December 2026.
+  const REQUEST = /\/voyager\/api\/graphql\?.*gameTypeId:2\).*queryId=voyagerIdentityDashGames\./;
+  const KNOWN_REQUEST =
+    "/voyager/api/graphql?includeWebMetadata=true&variables=(gameTypeId:2)&queryId=voyagerIdentityDashGames.22685dd4999129d6bed79f33e65dcbc5";
+
+  // The words normally come before the board. If they are not on the page, for example because it was
+  // already open when the extension was installed, ask LinkedIn for them again, once for each board.
+  const asked = new WeakSet();
+  async function askForWords(grid) {
+    if (asked.has(grid)) return;
+    asked.add(grid);
+    try {
+      const address = performance.getEntriesByType("resource").find(({ name }) => REQUEST.test(name))?.name ?? KNOWN_REQUEST;
+      const token = document.cookie.match(/JSESSIONID="?([^";]+)/)?.[1];
+      const reply = await fetch(address, { headers: { "csrf-token": token } });
+      if (!reply.ok) throw new Error(`LinkedIn answered ${reply.status}`);
+      // Leave them where page-data.js does. The page changing makes run.js look for the board again.
+      document.documentElement.append(Object.assign(document.createElement("code"), { hidden: true, textContent: await reply.text() }));
+      if (!findPuzzle()) throw new Error("LinkedIn's reply does not have the clue on the page");
+    } catch (error) {
+      console.warn("[Crossclimb solver] Could not get the words for this board from LinkedIn.", error);
     }
-    return null;
   }
 
   function findBoard() {
@@ -57,7 +70,10 @@
     if (!grid) return null;
     if (!puzzles.has(grid)) {
       const puzzle = findPuzzle();
-      if (!puzzle) return warnLater(grid);
+      if (!puzzle) {
+        if (shownClue()) askForWords(grid);
+        return null;
+      }
       puzzles.set(grid, puzzle);
     }
     return grid;
