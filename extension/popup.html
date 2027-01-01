@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>LinkedIn Puzzles Solver</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --text: light-dark(#1f1f1f, #ededed);
+      --muted: light-dark(#666, #a3a3a3);
+      --line: light-dark(#d0d0d0, #555);
+      --field: light-dark(#fff, #2b2b2b);
+      --page: light-dark(#fafafa, #1f1f1f);
+      --accent: #d9480f;
+    }
+    body { width: 264px; margin: 0; padding: 6px 14px 10px; background: var(--page); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
+    .row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+    .row > :first-child { flex: 1; }
+    .row + .row { border-top: 1px solid light-dark(#e8e8e8, #333); }
+
+    .stepper, input[type="time"] { box-sizing: border-box; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: inherit; }
+    .stepper { display: flex; overflow: hidden; }
+    .stepper input { width: 30px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; text-align: center; appearance: textfield; }
+    .stepper input::-webkit-inner-spin-button { display: none; }
+    .stepper div { display: grid; border-left: 1px solid var(--line); }
+    .stepper button { display: grid; place-items: center; width: 20px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+    .stepper button:hover { background: light-dark(#eee, #3a3a3a); color: inherit; }
+    .stepper button + button { border-top: 1px solid var(--line); }
+    input[type="time"] { padding: 0 6px; font: inherit; }
+
+    .switch { appearance: none; width: 34px; height: 20px; margin: 0; border-radius: 10px; background: light-dark(#8a8a8a, #6a6a6a); cursor: pointer; transition: background 0.15s; }
+    .switch::before { content: ""; display: block; width: 16px; height: 16px; margin: 2px; border-radius: 50%; background: #fff; transition: translate 0.15s; }
+    .switch:checked { background: var(--accent); }
+    .switch:checked::before { translate: 14px; }
+    .stepper:focus-within, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .stepper input:focus-visible { outline: 0; }
+
+    #status { color: var(--muted); font-size: 12px; white-space: pre-line; }
+    #status:not(:empty) { padding: 2px 0 4px; }
+  </style>
+
+  <div class="row">
+    <label for="on">Solve when I open Zip</label>
+    <input id="on" class="switch" type="checkbox" role="switch" />
+  </div>
+  <div class="row">
+    <label for="finishAt">Finish in</label>
+    <span class="stepper">
+      <input id="finishAt" type="number" min="1" max="60" />
+      <div>
+        <button id="up" tabindex="-1" aria-label="One second more"><svg width="8" height="5"><path d="M0 5 4 0l4 5z" fill="currentColor" /></svg></button>
+        <button id="down" tabindex="-1" aria-label="One second less"><svg width="8" height="5"><path d="M0 0h8L4 5z" fill="currentColor" /></svg></button>
+      </div>
+    </span>
+    <span>seconds</span>
+  </div>
+  <div class="row">
+    <label for="time">Play daily at</label>
+    <input id="time" type="time" required />
+    <input id="daily" class="switch" type="checkbox" role="switch" aria-label="Play daily" />
+  </div>
+  <div id="status" role="status"></div>
+  <script src="popup.js"></script>
+</html>

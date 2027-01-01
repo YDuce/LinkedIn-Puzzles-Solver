@@ -80,7 +80,22 @@
 
   // LinkedIn counts whole seconds and can't save a time of 0, so the last move waits for its
   // clock. If the clock is ever missing, this gives up after 5 extra seconds and finishes.
-  const waitForClock = (seconds) => waitFor(() => clockSeconds() >= seconds, (seconds + 5) * 1000);
+  function waitForClock(seconds) {
+    return new Promise((resolve) => {
+      const check = () => {
+        if (clockSeconds() >= seconds) stop();
+      };
+      const stop = () => {
+        observer.disconnect();
+        clearTimeout(giveUp);
+        resolve();
+      };
+      const observer = new MutationObserver(check);
+      observer.observe(document, { childList: true, subtree: true, characterData: true });
+      const giveUp = setTimeout(stop, (seconds + 5) * 1000);
+      check();
+    });
+  }
 
   async function play(grid, path, cols, finishAt) {
     const cells = cellsOf(grid);
@@ -134,6 +149,38 @@
     watcher.observe(document, { childList: true, subtree: true });
     run();
   }
-  chrome.storage.local.get("on").then(({ on = true }) => setOn(on));
-  chrome.storage.onChanged.addListener(({ on }) => on && setOn(on.newValue));
+
+  // In the daily tab nobody is there to click "Start game" or look at the result.
+  const startButton = () =>
+    document.querySelector('a[href*="skipStartScreen"]') ??
+    [...document.querySelectorAll("button, a")].find((el) => /^(start|play|resume)( game)?$/i.test(el.textContent.trim()));
+
+  function clickStart() {
+    // Until the page has finished loading, this link leads to the wrong page. If LinkedIn's
+    // own code did not handle the click, block it and try again on the next round.
+    const blockLink = (event) => event.preventDefault();
+    window.addEventListener("click", blockLink, { once: true });
+    startButton()?.click();
+    window.removeEventListener("click", blockLink);
+  }
+
+  async function playDailyGame() {
+    const atResults = () => location.pathname.includes("/results");
+    const giveUpAt = Date.now() + 120_000;
+    while (!atResults() && Date.now() < giveUpAt) {
+      if (!document.querySelector(GRID)) clickStart();
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    const signedOut = location.pathname.includes("/guest");
+    const result = signedOut ? "Not saved: sign in to LinkedIn." : atResults() ? "Solved." : "Did not finish.";
+    chrome.runtime.sendMessage({ result, finished: atResults() && !signedOut });
+  }
+
+  (async () => {
+    const isDaily = await chrome.runtime.sendMessage({});
+    const { on = true } = await chrome.storage.local.get("on");
+    setOn(on || isDaily);
+    chrome.storage.onChanged.addListener((changes) => changes.on && setOn(changes.on.newValue || isDaily));
+    if (isDaily && window === top) playDailyGame();
+  })();
 })();

@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "LinkedIn Puzzles Solver",
-  "version": "0.2.2",
-  "description": "Solves the LinkedIn Zip puzzle as soon as the board appears.",
-  "permissions": ["storage", "contextMenus"],
-  "action": { "default_title": "Turn the Zip solver on or off" },
+  "version": "0.3.0",
+  "description": "Solves the LinkedIn Zip puzzle as soon as the board appears, or once a day at a time you pick.",
+  "permissions": ["storage", "alarms"],
+  "action": { "default_title": "LinkedIn Puzzles Solver", "default_popup": "popup.html" },
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {
