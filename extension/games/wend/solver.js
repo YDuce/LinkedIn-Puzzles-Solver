@@ -198,5 +198,5 @@
       .join("\n");
   }
 
-  Games.add("wend", { name: "Wend", settings: [Games.finishAt], words, solve, isSolved, parseBoard, formatAnswer });
+  Games.add("wend", { name: "Wend", linkedInNumber: 4, settings: [Games.finishAt], words, solve, isSolved, parseBoard, formatAnswer });
 })();

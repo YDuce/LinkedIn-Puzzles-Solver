@@ -189,5 +189,5 @@
       .join("\n");
   }
 
-  Games.add("sumbreak", { name: "Sumbreak", settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer });
+  Games.add("sumbreak", { name: "Sumbreak", linkedInNumber: 9, settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer });
 })();

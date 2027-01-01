@@ -68,5 +68,5 @@
     return queens.map((cell) => Array.from({ length: size }, (_, col) => (col === cell % size ? " Q" : " .")).join("")).join("\n");
   }
 
-  Games.add("queens", { name: "Queens", settings: [Games.finishAt], solve, isSolved, boardFrom, parseBoard, formatAnswer });
+  Games.add("queens", { name: "Queens", linkedInNumber: 3, settings: [Games.finishAt], solve, isSolved, boardFrom, parseBoard, formatAnswer });
 })();

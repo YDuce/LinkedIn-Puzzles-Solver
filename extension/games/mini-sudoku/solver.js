@@ -83,5 +83,5 @@
   const formatAnswer = (board, answer) =>
     Array.from({ length: SIZE }, (_, row) => answer.slice(row * SIZE, (row + 1) * SIZE).join(" ")).join("\n");
 
-  Games.add("mini-sudoku", { name: "Mini Sudoku", settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer });
+  Games.add("mini-sudoku", { name: "Mini Sudoku", linkedInNumber: 7, settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer });
 })();
