@@ -1,7 +1,7 @@
 # LinkedIn Puzzles Solver
 
-A Chrome extension that solves LinkedIn's puzzles as soon as the board appears. Zip works today.
-Mini Sudoku, Patches, Sumbreak, Tango and Wend have a place in it but are not built yet.
+A Chrome extension that solves LinkedIn's puzzles as soon as the board appears: Crossclimb, Mini Sudoku, Patches,
+Pinpoint, Queens, Sumbreak, Tango, Wend and Zip. It can also play them by itself once a day.
 
 ## Install
 
@@ -39,6 +39,36 @@ LinkedIn's rules also ban automation tools, so using this on your account is at 
 Zip's search walks forward one cell at a time and steps back when an empty cell has no way in or out, when
 part of the board is cut off, or when the next number can't be reached. It stops at the first full path.
 
+Queens' search keeps the open cells of each row, and places the next queen in the row with the fewest. It steps
+back when any row, column or color has no open cell left.
+
+Tango's search goes row by row. Each row takes one of the 14 legal fillings that fits its symbols and signs,
+and it steps back when a filling breaks a rule with the rows above. `node compare/tango.js` times it against
+three other ways on the same boards.
+
+Mini Sudoku's search always fills the cell with the fewest numbers left. The board is on the page before you press
+"Solve now", so it is solved first, then the solver presses the button and fills every cell but the last at once.
+
+Patches lists every rectangle each clue allows, then takes the empty cell that the fewest of them can cover,
+tries those, and drops whatever overlaps. It remembers which covered areas failed so it never repeats one.
+
+Sumbreak's merges only make numbers bigger, so the smallest number has to merge with something already beside
+it. The search only tries those merges, and steps back when the tiles split into two groups. The board is hidden
+for the few milliseconds the merges take, because LinkedIn adds a 100 ms wait per merge while it is visible.
+
+Wend's search first drops every word the board has no letters for, then finds each way to trace the rest. It
+fills the cell with the fewest words through it first, and keeps the set with the most common words. If
+LinkedIn refuses a word, it keeps the accepted ones and looks for others. `games/wend/words.txt` is the word list.
+
+LinkedIn sends Crossclimb's words to your browser together with the clues, so nothing is guessed or looked up
+on another site. The solver reads those words, types each one next to its clue and puts them in order.
+
+Pinpoint has nothing to search. LinkedIn sends the accepted answers to the browser along with the clues, so the
+solver asks LinkedIn for today's game the same way the page does, and types the first answer. It uses no other
+site. The answer is ready before you press Start, and is sent after 1 second, or the longer time you pick.
+If LinkedIn ever stops sending the answers, you can type a board into Pinpoint's settings: the clues, one per
+line, then `Answer: Things you can throw`.
+
 ## Solve a board without the browser
 
 ```
@@ -47,6 +77,26 @@ node solve.js zip boards/zip/654.txt
 
 In a Zip board each cell is 3 characters wide. `.` is an empty cell, `|` is a wall to the right, and `---` on
 the line below is a wall underneath. `boards/zip/654.txt` is a real LinkedIn board to copy from.
+
+In a Queens board each cell is one letter, and cells of the same color have the same letter. Spaces are ignored.
+`boards/queens/975.txt` is a real LinkedIn board to copy from.
+
+In a Tango board each cell is 3 characters wide too. `S` is a sun, `M` is a moon and `.` is empty. `=` or `x`
+goes right after a cell or on the line below it. `boards/tango/815.txt` is a real LinkedIn board to copy from.
+
+A Mini Sudoku board is 36 cells in order, with `.` for an empty cell, like `boards/mini-sudoku/507.txt`.
+
+In a Patches board the cells are separated by spaces and `.` is an empty cell. A clue is its number, if it has
+one, then its shape: `s` square, `w` wide, `t` tall, `a` any. So `5w` is a wide patch of 5 cells and `t` is a tall
+patch of any size. `boards/patches/289.txt` is a real LinkedIn board to copy from.
+
+A Sumbreak board has one line per row, with spaces between tiles: `5`, `+3`, `x2`, or `.` for an empty cell.
+
+In a Wend board each row is a line of letters with `.` for a grey cell, and the last line is the word lengths.
+`boards/wend/206.txt` is one to copy from. The boards other than 206 come from
+[AWA Games' archive](https://awa.games/linkedin-games/wend/).
+
+A Crossclimb board is one word per line: the top word, the middle words in any order, then the bottom word.
 
 ## Test
 

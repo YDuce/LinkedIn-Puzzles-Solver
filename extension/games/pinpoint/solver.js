@@ -30,5 +30,5 @@
 
   const formatAnswer = (board, answer) => answer.guess;
 
-  Games.add("pinpoint", { name: "Pinpoint", solve, isSolved, parseBoard, formatAnswer });
+  Games.add("pinpoint", { name: "Pinpoint", settings: [Games.finishAt], solve, isSolved, parseBoard, formatAnswer });
 })();
